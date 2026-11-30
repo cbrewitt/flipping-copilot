@@ -25,6 +25,7 @@ public class ControlPanel extends JPanel
     private static final int PRESET_30M = 30;
     private static final int PRESET_2H  = 2 * 60;
     private static final int PRESET_8H  = 8 * 60;
+    private static final int PRESET_24H = 24 * 60;
 
     private final SuggestionManager suggestionManager;
     private final SuggestionPreferencesManager preferencesManager;
@@ -33,6 +34,7 @@ public class ControlPanel extends JPanel
     private final JToggleButton btn30m;
     private final JToggleButton btn2h;
     private final JToggleButton btn8h;
+    private final JToggleButton btn24h;
     private final JToggleButton btnCustom; // "..." button
     private final JToggleButton btnRiskLow;
     private final JToggleButton btnRiskMedium;
@@ -88,7 +90,7 @@ public class ControlPanel extends JPanel
         labelPanel.add(timeframeLabel);
 
         JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new GridLayout(1, 5, 0, 0));
+        buttonPanel.setLayout(new GridLayout(1, 0));
         buttonPanel.setOpaque(false);
 
         ButtonGroup timeframeButtonGroup = new ButtonGroup();
@@ -97,18 +99,21 @@ public class ControlPanel extends JPanel
         btn30m    = createPresetButton("30m",  PRESET_30M);
         btn2h     = createPresetButton("2h",   PRESET_2H);
         btn8h     = createPresetButton("8h",   PRESET_8H);
+        btn24h    = createPresetButton("24h",  PRESET_24H);
         btnCustom = createCustomButton("...");
 
         timeframeButtonGroup.add(btn5m);
         timeframeButtonGroup.add(btn30m);
         timeframeButtonGroup.add(btn2h);
         timeframeButtonGroup.add(btn8h);
+        timeframeButtonGroup.add(btn24h);
         timeframeButtonGroup.add(btnCustom);
 
         buttonPanel.add(btn5m);
         buttonPanel.add(btn30m);
         buttonPanel.add(btn2h);
         buttonPanel.add(btn8h);
+        buttonPanel.add(btn24h);
         buttonPanel.add(btnCustom);
 
         timeframePanel.add(labelPanel);
@@ -306,7 +311,8 @@ public class ControlPanel extends JPanel
 
     private static boolean isPreset(int minutes)
     {
-        return minutes == PRESET_5M || minutes == PRESET_30M || minutes == PRESET_2H || minutes == PRESET_8H;
+        return minutes == PRESET_5M || minutes == PRESET_30M || minutes == PRESET_2H
+                || minutes == PRESET_8H || minutes == PRESET_24H;
     }
 
     private String formatMinutes(int m)
@@ -598,6 +604,7 @@ public class ControlPanel extends JPanel
             btn30m.setSelected(false);
             btn2h.setSelected(false);
             btn8h.setSelected(false);
+            btn24h.setSelected(false);
             btnCustom.setSelected(true);
         }
         else
@@ -607,6 +614,7 @@ public class ControlPanel extends JPanel
             if (!matched) btn30m.setSelected(matched = (minutes == PRESET_30M));
             if (!matched) btn2h.setSelected(matched = (minutes == PRESET_2H));
             if (!matched) btn8h.setSelected(matched = (minutes == PRESET_8H));
+            if (!matched) btn24h.setSelected(matched = (minutes == PRESET_24H));
             btnCustom.setSelected(!matched);
             customExplicitlySelected = !matched;
         }
