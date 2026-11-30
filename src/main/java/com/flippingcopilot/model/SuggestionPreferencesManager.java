@@ -78,6 +78,14 @@ public class SuggestionPreferencesManager {
         osrsAccountPreferences.updateAndPersist(p -> p.setBuyAndHold(buyAndHold));
     }
 
+    public synchronized boolean isSellFromBank() {
+        return osrsAccountPreferences.get().isSellFromBank();
+    }
+
+    public synchronized void setSellFromBank(boolean sellFromBank) {
+        osrsAccountPreferences.updateAndPersist(p -> p.setSellFromBank(sellFromBank));
+    }
+
     public synchronized void setF2pOnlyMode(boolean f2pOnlyMode) {
         osrsAccountPreferences.updateAndPersist(p -> p.setF2pOnlyMode(f2pOnlyMode));
     }

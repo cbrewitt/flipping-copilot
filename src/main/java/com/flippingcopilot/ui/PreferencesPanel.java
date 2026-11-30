@@ -56,6 +56,7 @@ public class PreferencesPanel extends JPanel {
     private final AccountSuggestionPreferencesRS accountPreferences;
     private final PreferencesToggleButton sellOnlyModeToggleButton;
     private final PreferencesToggleButton buyAndHoldToggleButton;
+    private final PreferencesToggleButton sellFromBankToggleButton;
     private final PreferencesToggleButton f2pOnlyModeToggleButton;
     private final ItemSearchMultiSelect blocklistDropdownPanel;
     private final JComboBox<String> profileSelector;
@@ -216,6 +217,19 @@ public class PreferencesPanel extends JPanel {
         });
         addVerticalGap(preferencesContent, 3);
 
+        sellFromBankToggleButton = new PreferencesToggleButton("Disable selling from bank", "Enable selling from bank");
+        preferencesContent.add(formRow("Sell from bank", sellFromBankToggleButton));
+        sellFromBankToggleButton.addActionListener(e -> {
+            boolean enabled = sellFromBankToggleButton.isSelected();
+            preferencesManager.setSellFromBank(enabled);
+            Suggestion current = suggestionManager.getSuggestion();
+            if (!enabled && current != null && current.getType() == SuggestionType.SELL) {
+                suggestionManager.setSuggestion(null);
+            }
+            suggestionManager.setSuggestionNeeded(true);
+        });
+        addVerticalGap(preferencesContent, 3);
+
         // Sell-only mode toggle
         sellOnlyModeToggleButton = new PreferencesToggleButton("Disable sell-only mode", "Enable sell-only mode");
         preferencesContent.add(formRow("Sell-only mode", sellOnlyModeToggleButton));
@@ -310,6 +324,7 @@ public class PreferencesPanel extends JPanel {
         }
         layout.show(this, "preferences");
         sellOnlyModeToggleButton.setSelected(preferencesManager.isSellOnlyMode());
+        sellFromBankToggleButton.setSelected(preferencesManager.isSellFromBank());
         buyAndHoldToggleButton.setSelected(preferencesManager.isBuyAndHold());
         f2pOnlyModeToggleButton.setSelected(preferencesManager.isF2pOnlyMode());
         syncReservedSlots(preferencesManager.getReservedSlots());
