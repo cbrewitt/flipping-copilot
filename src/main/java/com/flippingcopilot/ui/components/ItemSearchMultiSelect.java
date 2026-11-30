@@ -45,6 +45,7 @@ public class ItemSearchMultiSelect extends JPanel {
                 itemController::allItemIds,
                 itemController::search,
                 onItemSelectionChanged,
+                selectAll -> true,
                 "Items filter...",
                 SwingUtilities.getWindowAncestor(parent));
         field.setMinimumSize(new Dimension(300, 0));
@@ -57,6 +58,7 @@ public class ItemSearchMultiSelect extends JPanel {
             Supplier<Set<Integer>> allItemIdsSupplier,
             BiFunction<String, Set<Integer>, List<ItemIdName>> searchFunc,
             Consumer<Set<Integer>> onItemSelectionChanged,
+            Predicate<Boolean> confirmBulkSelection,
             String placeholderText,
             Window windowAncestor) {
         super();
@@ -94,7 +96,7 @@ public class ItemSearchMultiSelect extends JPanel {
         dropdownWindow.setFocusableWindowState(true);
 
         // Create action buttons panel (Select All / Unselect All)
-        actionButtonsPanel = createActionButtonsPanel();
+        actionButtonsPanel = createActionButtonsPanel(confirmBulkSelection);
 
         // Use virtual scroll panel instead of regular panel
         virtualScrollPanel = new VirtualScrollPanel();
@@ -112,7 +114,7 @@ public class ItemSearchMultiSelect extends JPanel {
         setupListeners();
     }
 
-    private JPanel createActionButtonsPanel() {
+    private JPanel createActionButtonsPanel(Predicate<Boolean> confirmBulkSelection) {
         JPanel panel = new JPanel(new GridLayout(1, 2, 0, 0)); // Use GridLayout for equal width buttons
         panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
         panel.setBorder(null);
@@ -133,8 +135,12 @@ public class ItemSearchMultiSelect extends JPanel {
         unselectAllButton.setBorder(BorderFactory.createRaisedBevelBorder());
         unselectAllButton.setFocusPainted(false);
 
-        selectAllButton.addActionListener(e -> selectAllItems());
-        unselectAllButton.addActionListener(e -> unselectAllItems());
+        selectAllButton.addActionListener(e -> {
+            if (confirmBulkSelection.test(true)) selectAllItems();
+        });
+        unselectAllButton.addActionListener(e -> {
+            if (confirmBulkSelection.test(false)) unselectAllItems();
+        });
 
         panel.add(selectAllButton);
         panel.add(unselectAllButton);

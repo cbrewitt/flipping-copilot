@@ -36,6 +36,7 @@ public class SuggestionController {
     private final Client client;
     private final AudioPlayer audioPlayer;
     private final OsrsLoginManager osrsLoginManager;
+    private final AccountSuggestionPreferencesRS accountPreferences;
     private final HighlightController highlightController;
     private final GrandExchange grandExchange;
     private final ApiRequestHandler apiRequestHandler;
@@ -93,7 +94,7 @@ public class SuggestionController {
         if (osrsLoginManager.hasJustLoggedIn()) {
             return;
         }
-        if (shouldFetchNewSuggestion()) {
+        if (accountPreferences.hasAccount() && shouldFetchNewSuggestion()) {
             getSuggestionAsync();
         }
     }

@@ -90,6 +90,7 @@ public class PreferencesPanel extends JPanel {
                     preferencesManager.setBlockedItems(bl);
                     suggestionManager.setSuggestionNeeded(true);
                 },
+                this::confirmBulkBlocklistChange,
                 "Item blocklist...",
                 SwingUtilities.getWindowAncestor(this));
 
@@ -175,11 +176,9 @@ public class PreferencesPanel extends JPanel {
                         "Delete Profile",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
-                if (result == JOptionPane.YES_OPTION) {
-                    ((DefaultComboBoxModel<String>) profileSelector.getModel()).removeElement(selectedProfile);
+                if (result == JOptionPane.YES_OPTION && selectedProfile.equals(preferencesManager.getCurrentProfile())) {
                     try {
                         preferencesManager.deleteSelectedProfile();
-                        profileSelector.setSelectedItem(preferencesManager.getCurrentProfile());
                     } catch (IOException ex) {
                         log.error("removing profile: {}", selectedProfile, ex);
                         JOptionPane.showMessageDialog(
@@ -291,6 +290,16 @@ public class PreferencesPanel extends JPanel {
         addVerticalGap(preferencesContent, 3);
     }
 
+
+    private boolean confirmBulkBlocklistChange(boolean selectAll) {
+        String profile = preferencesManager.getCurrentProfile();
+        String action = selectAll ? "block all items" : "unblock all items";
+        int choice = JOptionPane.showConfirmDialog(this,
+                "This will overwrite the blocklist for '" + profile + "'.\nDo you want to " + action + "?",
+                selectAll ? "Block All Items" : "Unblock All Items", JOptionPane.YES_NO_OPTION);
+        return choice == JOptionPane.YES_OPTION && accountPreferences.hasAccount()
+                && profile.equals(preferencesManager.getCurrentProfile());
+    }
 
     public void refresh() {
         if (!ensureEdt(this::refresh)) return;
