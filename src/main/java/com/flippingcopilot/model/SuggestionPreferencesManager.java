@@ -90,8 +90,17 @@ public class SuggestionPreferencesManager {
         osrsAccountPreferences.updateAndPersist(p -> p.setF2pOnlyMode(f2pOnlyMode));
     }
 
-    public synchronized void setTimeframe(int minutes) {
-        osrsAccountPreferences.updateAndPersist(p -> p.setTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME));
+    public synchronized void setTimeframe(int minutes, boolean custom) {
+        osrsAccountPreferences.updateAndPersist(p -> p.selectTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME, custom));
+    }
+
+    public synchronized int getCustomTimeframe() {
+        AccountSuggestionPreferences p = osrsAccountPreferences.get();
+        return p.getLastCustomTimeframe() == null ? p.getTimeframe() : p.getLastCustomTimeframe();
+    }
+
+    public synchronized boolean isCustomTimeframeSelected() {
+        return osrsAccountPreferences.get().isCustomTimeframeSelected();
     }
 
     public synchronized int getTimeframe() {
