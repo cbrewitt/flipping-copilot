@@ -160,7 +160,14 @@ public class SuggestionController {
         suggestionManager.setSuggestionRefreshPending(false);
         boolean skipGraphData = config.lowDataMode();
         suggestionManager.setGraphDataReadingInProgress(!skipGraphData);
-        Consumer<Suggestion> suggestionConsumer = (newSuggestion) -> handleSuggestionReceived(oldSuggestion, newSuggestion, accountStatus);
+        Consumer<Suggestion> suggestionConsumer = newSuggestion -> {
+            if (accountStatus.isSellFromBank() != accountPreferences.get().isSellFromBank()) {
+                suggestionManager.setSuggestionRequestInProgress(false);
+                suggestionManager.setSuggestionNeeded(true);
+                return;
+            }
+            handleSuggestionReceived(oldSuggestion, newSuggestion, accountStatus);
+        };
         Consumer<Data> graphDataConsumer = (d) -> {
             SwingUtilities.invokeLater(() -> {
                 if (flipDialogController.priceGraphPanel != null) {

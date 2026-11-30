@@ -26,6 +26,7 @@ public class AccountStatus {
     private Boolean suggestionsPaused;
     private boolean sellOnlyMode = false;
     private boolean buyAndHold = true;
+    private boolean sellFromBank = true;
     private boolean f2pOnlyMode = false;
     private List<Integer> blockedItems;
     private int timeframe = 5; // Default to 5 minutes
@@ -79,7 +80,7 @@ public class AccountStatus {
     }
 
     public synchronized boolean shouldSellFromBank(Suggestion suggestion) {
-        if (suggestion == null || !suggestion.isSellSuggestion() || suggestion.isModifySuggestion()) {
+        if (!sellFromBank || suggestion == null || !suggestion.isSellSuggestion() || suggestion.isModifySuggestion()) {
             return false;
         }
         if (inventory == null || hasSufficientInventoryForSellSuggestion(suggestion)) {
@@ -107,7 +108,7 @@ public class AccountStatus {
             return true;
         }
 
-        if (!bankAvailable || bankInventory == null) {
+        if (!sellFromBank || !bankAvailable || bankInventory == null) {
             return false;
         }
 
@@ -123,7 +124,7 @@ public class AccountStatus {
 
         long inventoryQty = inventory == null ? 0 : inventory.getTotalAmount(suggestion.getItemId());
         long bankQty = 0;
-        if (bankAvailable && bankInventory != null) {
+        if (sellFromBank && bankAvailable && bankInventory != null) {
             bankQty = Math.max(0, bankInventory.getOrDefault(suggestion.getItemId(), 0));
         }
 
@@ -245,6 +246,7 @@ public class AccountStatus {
                 out.writeBool(28, suggestionsPaused);
             }
             out.writeBool(30, buyAndHold);
+            out.writeBool(36, sellFromBank);
             ProtoUtils.writePacked(out, 31, syncExcluded, CodedOutputStream::writeInt32NoTag);
             out.writeBool(32, allowedSync);
             ProtoUtils.writeMap(

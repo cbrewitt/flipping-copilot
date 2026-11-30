@@ -55,6 +55,7 @@ public class AccountStatusManager {
         status.setDisplayName(osrsLoginManager.getPlayerDisplayName());
         status.setSkipSuggestion(skipSuggestion);
         status.setSellOnlyMode(suggestionPreferencesManager.isSellOnlyMode());
+        status.setSellFromBank(suggestionPreferencesManager.isSellFromBank());
         status.setBuyAndHold(suggestionPreferencesManager.isBuyAndHold());
         status.setF2pOnlyMode(suggestionPreferencesManager.isF2pOnlyMode());
         status.setWorldMember(osrsLoginManager.isMembersWorld());
