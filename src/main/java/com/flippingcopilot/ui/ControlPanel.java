@@ -9,7 +9,9 @@ import javax.swing.*;
 import javax.swing.event.ChangeEvent;
 import java.awt.*;
 import java.awt.event.*;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.*;
 
 @Singleton
@@ -20,26 +22,16 @@ public class ControlPanel extends JPanel
 
     private static final int STEPS = 1000;              // internal slider resolution
 
-    // Presets
-    private static final int PRESET_5M  = 5;
-    private static final int PRESET_30M = 30;
-    private static final int PRESET_2H  = 2 * 60;
-    private static final int PRESET_8H  = 8 * 60;
-
     private final SuggestionManager suggestionManager;
     private final SuggestionPreferencesManager preferencesManager;
     private final JPanel timeframePanel;
-    private final JToggleButton btn5m;
-    private final JToggleButton btn30m;
-    private final JToggleButton btn2h;
-    private final JToggleButton btn8h;
+    private final Map<Integer, JToggleButton> presetButtons = new HashMap<>();
     private final JToggleButton btnCustom; // "..." button
     private final JToggleButton btnRiskLow;
     private final JToggleButton btnRiskMedium;
     private final JToggleButton btnRiskHigh;
 
     private boolean suppressTimeframeSliderEvents;
-    private boolean customExplicitlySelected;
 
     private static final Color RISK_LOW_SELECTED_COLOR = ColorScheme.GRAND_EXCHANGE_PRICE;
     private static final Color RISK_HIGH_SELECTED_COLOR = Color.red;
@@ -53,7 +45,6 @@ public class ControlPanel extends JPanel
     private final JPanel customPanel; // contains only the slider row (no label)
     private final JPanel sliderRow;
     private boolean editingCustomValue;
-    private int editingOriginalMinutes;
 
     // Sqrt domain precomputed
     private static final double SQRT_MIN = Math.sqrt(MIN_MINUTES);
@@ -72,7 +63,7 @@ public class ControlPanel extends JPanel
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(ColorScheme.DARKER_GRAY_COLOR);
-        setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        setBorder(BorderFactory.createEmptyBorder(10, 8, 10, 8));
 
         // --- Timeframe buttons ---
         timeframePanel = new JPanel();
@@ -88,27 +79,22 @@ public class ControlPanel extends JPanel
         labelPanel.add(timeframeLabel);
 
         JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new GridLayout(1, 5, 0, 0));
+        buttonPanel.setLayout(new GridLayout(1, 0));
         buttonPanel.setOpaque(false);
 
         ButtonGroup timeframeButtonGroup = new ButtonGroup();
 
-        btn5m     = createPresetButton("5m",   PRESET_5M);
-        btn30m    = createPresetButton("30m",  PRESET_30M);
-        btn2h     = createPresetButton("2h",   PRESET_2H);
-        btn8h     = createPresetButton("8h",   PRESET_8H);
-        btnCustom = createCustomButton("...");
-
-        timeframeButtonGroup.add(btn5m);
-        timeframeButtonGroup.add(btn30m);
-        timeframeButtonGroup.add(btn2h);
-        timeframeButtonGroup.add(btn8h);
+        for (int minutes : AccountSuggestionPreferences.TIMEFRAME_PRESETS)
+        {
+            JToggleButton button = createTimeframeButton(formatMinutes(minutes),
+                    () -> applyTimeframe(minutes, false));
+            presetButtons.put(minutes, button);
+            timeframeButtonGroup.add(button);
+            buttonPanel.add(button);
+        }
+        btnCustom = createTimeframeButton("...", () ->
+                applyTimeframe(clampMinutes(preferencesManager.getCustomTimeframe()), true));
         timeframeButtonGroup.add(btnCustom);
-
-        buttonPanel.add(btn5m);
-        buttonPanel.add(btn30m);
-        buttonPanel.add(btn2h);
-        buttonPanel.add(btn8h);
         buttonPanel.add(btnCustom);
 
         timeframePanel.add(labelPanel);
@@ -124,7 +110,6 @@ public class ControlPanel extends JPanel
         UIUtilities.addVerticalGap(customPanel, 8);
 
         int initMinutes = clampMinutes(preferencesManager.getTimeframe());
-        customExplicitlySelected = !isPreset(initMinutes);
         timeframeSlider = new JSlider(JSlider.HORIZONTAL, 0, STEPS, minutesToPos(initMinutes));
         timeframeSlider.setOpaque(false);
         timeframeSlider.setPaintTicks(false);   // NO TICKS
@@ -219,11 +204,7 @@ public class ControlPanel extends JPanel
             }
             if (!timeframeSlider.getValueIsAdjusting())
             {
-                applyTimeframe(minutesPreview, /*updateSlider*/ false);
-                // Keep "..." selected for non-preset custom values
-                if (!isPreset(minutesPreview)) {
-                    btnCustom.setSelected(true);
-                }
+                applyTimeframe(minutesPreview, true);
             }
         });
 
@@ -304,11 +285,6 @@ public class ControlPanel extends JPanel
         return Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, m));
     }
 
-    private static boolean isPreset(int minutes)
-    {
-        return minutes == PRESET_5M || minutes == PRESET_30M || minutes == PRESET_2H || minutes == PRESET_8H;
-    }
-
     private String formatMinutes(int m)
     {
         if (m < 60) return m + "m";
@@ -341,14 +317,13 @@ public class ControlPanel extends JPanel
         }
 
         editingCustomValue = true;
-        editingOriginalMinutes = posToMinutes(timeframeSlider.getValue());
 
         sliderRow.remove(valueLabel);
         sliderRow.add(valueEditor, BorderLayout.EAST);
         sliderRow.revalidate();
         sliderRow.repaint();
 
-        valueEditor.setText(formatMinutes(editingOriginalMinutes));
+        valueEditor.setText(formatMinutes(clampMinutes(preferencesManager.getTimeframe())));
         valueEditor.selectAll();
         valueEditor.requestFocusInWindow();
     }
@@ -384,7 +359,7 @@ public class ControlPanel extends JPanel
             return false;
         }
 
-        applyTimeframe(minutes, /*updateSlider*/ true);
+        applyTimeframe(minutes, true);
         restoreValueLabelComponent();
         return true;
     }
@@ -396,7 +371,7 @@ public class ControlPanel extends JPanel
             return;
         }
 
-        updateValueLabel(posToMinutes(timeframeSlider.getValue()));
+        updateValueLabel(clampMinutes(preferencesManager.getTimeframe()));
         restoreValueLabelComponent();
     }
 
@@ -563,75 +538,10 @@ public class ControlPanel extends JPanel
         updateRiskButtons(effective);
     }
 
-    private void applyTimeframe(int minutes, boolean updateSlider)
+    private void applyTimeframe(int minutes, boolean custom)
     {
-        preferencesManager.setTimeframe(minutes);
+        preferencesManager.setTimeframe(minutes, custom);
         suggestionManager.setSuggestionNeeded(true);
-
-        if (updateSlider)
-        {
-            try
-            {
-                suppressTimeframeSliderEvents = true;
-                timeframeSlider.setValue(minutesToPos(minutes));
-            }
-            finally
-            {
-                suppressTimeframeSliderEvents = false;
-            }
-            updateValueLabel(minutes);
-        }
-        syncTimeframeButtons(minutes);
-        updateCustomVisibility();
-    }
-
-    private void syncTimeframeButtons(int minutes)
-    {
-        if (!isPreset(minutes))
-        {
-            customExplicitlySelected = true;
-        }
-
-        if (customExplicitlySelected)
-        {
-            btn5m.setSelected(false);
-            btn30m.setSelected(false);
-            btn2h.setSelected(false);
-            btn8h.setSelected(false);
-            btnCustom.setSelected(true);
-        }
-        else
-        {
-            boolean matched = false;
-            btn5m.setSelected(matched = (minutes == PRESET_5M));
-            if (!matched) btn30m.setSelected(matched = (minutes == PRESET_30M));
-            if (!matched) btn2h.setSelected(matched = (minutes == PRESET_2H));
-            if (!matched) btn8h.setSelected(matched = (minutes == PRESET_8H));
-            btnCustom.setSelected(!matched);
-            customExplicitlySelected = !matched;
-        }
-    }
-
-    private JToggleButton createPresetButton(String label, int value)
-    {
-        return createTimeframeButton(label, () -> {
-            customExplicitlySelected = false;
-            applyTimeframe(value, /*updateSlider*/ true);
-        });
-    }
-
-    private JToggleButton createCustomButton(String label)
-    {
-        return createTimeframeButton(label, () -> {
-            customExplicitlySelected = true;
-            // Selecting "..." reveals the slider and shows current value
-            int current = clampMinutes(preferencesManager.getTimeframe());
-            suppressTimeframeSliderEvents = true;
-            timeframeSlider.setValue(minutesToPos(current));
-            suppressTimeframeSliderEvents = false;
-            updateValueLabel(current);
-            updateCustomVisibility(); // shows slider
-        });
     }
 
     private JToggleButton createTimeframeButton(String label, Runnable action)
@@ -675,7 +585,12 @@ public class ControlPanel extends JPanel
         if (!UIUtilities.ensureEdt(this::refresh)) return;
 
         int tf = clampMinutes(preferencesManager.getTimeframe());
-        syncTimeframeButtons(tf);
+        JToggleButton preset = presetButtons.get(tf);
+        if (preferencesManager.isCustomTimeframeSelected() || preset == null) {
+            btnCustom.setSelected(true);
+        } else {
+            preset.setSelected(true);
+        }
 
         // Sync slider & label
         try

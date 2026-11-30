@@ -41,6 +41,38 @@ public class SuggestionPreferencesManagerTest {
         accounts.pendingWrites().get(5, TimeUnit.SECONDS);
     }
 
+    @Test public void restoresCustomTimeframesAcrossPresetsAndAccountChanges() throws Exception {
+        logIn(1);
+        profiles.setTimeframe(75, true);
+        profiles.setTimeframe(30, false);
+        assertEquals(30, profiles.getTimeframe());
+        assertFalse(profiles.isCustomTimeframeSelected());
+        assertEquals(75, profiles.getCustomTimeframe());
+
+        logIn(2);
+        assertEquals(5, profiles.getCustomTimeframe());
+        profiles.setTimeframe(30, true);
+        accounts.pendingWrites().get(5, TimeUnit.SECONDS);
+
+        startClient();
+        logIn(1);
+        profiles.setTimeframe(profiles.getCustomTimeframe(), true);
+        assertEquals(75, profiles.getTimeframe());
+        assertTrue(profiles.isCustomTimeframeSelected());
+
+        logIn(2);
+        assertTrue(profiles.isCustomTimeframeSelected());
+        assertEquals(30, profiles.getCustomTimeframe());
+    }
+
+    @Test public void remembersAnExistingCustomTimeframeOnFirstPresetSelection() {
+        AccountSuggestionPreferences prefs = new Gson().fromJson("{\"timeframe\":95}", AccountSuggestionPreferences.class);
+        prefs.selectTimeframe(5, false);
+        prefs.selectTimeframe(30, false);
+        assertEquals(Integer.valueOf(95), prefs.getLastCustomTimeframe());
+        assertEquals(30, prefs.getTimeframe());
+    }
+
     @Test public void restoresTheCharactersSelectionAndBlocklist() throws Exception {
         logIn(1);
         profiles.addProfile("Main");
