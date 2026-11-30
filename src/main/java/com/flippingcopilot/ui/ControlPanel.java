@@ -74,7 +74,7 @@ public class ControlPanel extends JPanel
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(ColorScheme.DARKER_GRAY_COLOR);
-        setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        setBorder(BorderFactory.createEmptyBorder(10, 8, 10, 8));
 
         // --- Timeframe buttons ---
         timeframePanel = new JPanel();
