@@ -175,11 +175,9 @@ public class PreferencesPanel extends JPanel {
                         "Delete Profile",
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
-                if (result == JOptionPane.YES_OPTION) {
-                    ((DefaultComboBoxModel<String>) profileSelector.getModel()).removeElement(selectedProfile);
+                if (result == JOptionPane.YES_OPTION && selectedProfile.equals(preferencesManager.getCurrentProfile())) {
                     try {
                         preferencesManager.deleteSelectedProfile();
-                        profileSelector.setSelectedItem(preferencesManager.getCurrentProfile());
                     } catch (IOException ex) {
                         log.error("removing profile: {}", selectedProfile, ex);
                         JOptionPane.showMessageDialog(

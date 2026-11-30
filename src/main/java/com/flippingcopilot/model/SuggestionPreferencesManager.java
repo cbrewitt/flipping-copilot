@@ -2,6 +2,7 @@ package com.flippingcopilot.model;
 
 import com.flippingcopilot.controller.Persistance;
 import com.flippingcopilot.rs.AccountSuggestionPreferencesRS;
+import com.flippingcopilot.rs.ReactiveStateUtil;
 import com.google.gson.Gson;
 import com.google.inject.name.Named;
 import lombok.*;
@@ -52,7 +53,8 @@ public class SuggestionPreferencesManager {
         this.osrsAccountPreferences = osrsAccountPreferences;
         this.defaultProfilePath = persistance.getDirectory().joinSegment("Default profile.profile.json");
         loadAvailableProfiles();
-        selectedProfile = defaultProfilePath;
+        ReactiveStateUtil.derive(osrsAccountPreferences, AccountSuggestionPreferences::getSelectedProfile)
+                .registerListener(ignored -> loadCurrentProfile());
         loadCurrentProfile();
         executorService.scheduleAtFixedRate(() -> {
             this.loadAvailableProfiles();
@@ -73,21 +75,15 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setBuyAndHold(boolean buyAndHold) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setBuyAndHold(buyAndHold);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setBuyAndHold(buyAndHold));
     }
 
     public synchronized void setF2pOnlyMode(boolean f2pOnlyMode) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setF2pOnlyMode(f2pOnlyMode);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setF2pOnlyMode(f2pOnlyMode));
     }
 
     public synchronized void setTimeframe(int minutes) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME));
     }
 
     public synchronized int getTimeframe() {
@@ -95,9 +91,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setRiskLevel(RiskLevel riskLevel) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setRiskLevel(riskLevel == null ? RiskLevel.MEDIUM : riskLevel);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setRiskLevel(riskLevel == null ? RiskLevel.MEDIUM : riskLevel));
     }
 
     public synchronized RiskLevel getRiskLevel() {
@@ -106,9 +100,7 @@ public class SuggestionPreferencesManager {
 
     public synchronized void setReservedSlots(Integer reservedSlots) {
         Integer clamped = reservedSlots == null ? null : Math.max(0, Math.min(8, reservedSlots));
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setReservedSlots(clamped);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setReservedSlots(clamped));
     }
 
     public synchronized Integer getReservedSlots() {
@@ -126,9 +118,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setMinPredictedProfit(Long minPredictedProfit) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setMinPredictedProfit(minPredictedProfit);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setMinPredictedProfit(minPredictedProfit));
     }
 
     public synchronized Long getMinPredictedProfit() {
@@ -136,9 +126,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setDumpMinPredictedProfit(Long dumpMinPredictedProfit) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setDumpMinPredictedProfit(dumpMinPredictedProfit);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setDumpMinPredictedProfit(dumpMinPredictedProfit));
     }
 
     public synchronized Long getDumpMinPredictedProfit() {
@@ -154,9 +142,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setReceiveDumpSuggestions(boolean receiveDumpSuggestions) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setReceiveDumpSuggestions(receiveDumpSuggestions);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        osrsAccountPreferences.updateAndPersist(p -> p.setReceiveDumpSuggestions(receiveDumpSuggestions));
     }
 
     public synchronized boolean isReceiveDumpSuggestions() {
@@ -176,7 +162,8 @@ public class SuggestionPreferencesManager {
         };
         log.debug("blocking {}, unblocking {}", toBlock, toUnblock);
         update.accept(cachedPreferences);
-        executorService.submit(() -> updateProfile(selectedProfile, update));
+        Filepath profile = selectedProfile;
+        executorService.submit(() -> updateProfile(profile, update));
     }
 
     public synchronized void blockItem(int itemId) {
@@ -186,7 +173,8 @@ public class SuggestionPreferencesManager {
             }
         };
         update.accept(cachedPreferences);
-        executorService.submit(() -> updateProfile(selectedProfile, update));
+        Filepath profile = selectedProfile;
+        executorService.submit(() -> updateProfile(profile, update));
         log.debug("blocked item {}", itemId);
     }
 
@@ -203,8 +191,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setCurrentProfile(String name) {
-        selectedProfile = fromDisplayName(name);
-        loadCurrentProfile();
+        osrsAccountPreferences.updateAndPersist(p -> p.setSelectedProfile(name));
     }
 
     public synchronized void addProfile(String name) throws IOException {
@@ -216,8 +203,7 @@ public class SuggestionPreferencesManager {
         }
         createProfileFile(p);
         availableProfiles.add(p);
-        selectedProfile = p;
-        loadCurrentProfile();
+        setCurrentProfile(name);
     }
 
     private synchronized void updateProfile(Filepath profile, Consumer<ProfileSuggestionPreferences> changes) {
@@ -227,8 +213,10 @@ public class SuggestionPreferencesManager {
             ProfileSuggestionPreferences preferences;
             if (profile.exists()) {
                 preferences = gson.fromJson(Persistance.readString(profile), ProfileSuggestionPreferences.class);
-            } else {
+            } else if (profile.equals(defaultProfilePath)) {
                 preferences = new ProfileSuggestionPreferences();
+            } else {
+                return; // The profile was deleted while the edit was queued.
             }
             changes.accept(preferences);
             String toWrite = gson.toJson(preferences);
@@ -247,6 +235,9 @@ public class SuggestionPreferencesManager {
     }
 
     private synchronized void loadCurrentProfile() {
+        String name = osrsAccountPreferences.get().getSelectedProfile();
+        selectedProfile = availableProfiles.stream().filter(p -> toDisplayName(p).equals(name))
+                .findFirst().orElse(defaultProfilePath);
         try {
             if (selectedProfile.exists()) {
                 cachedPreferences = gson.fromJson(Persistance.readString(selectedProfile), ProfileSuggestionPreferences.class);
@@ -287,9 +278,8 @@ public class SuggestionPreferencesManager {
         } finally {
             lockFile.deleteIfExists();
         }
-        selectedProfile = defaultProfilePath;
-        loadCurrentProfile();
         loadAvailableProfiles();
+        setCurrentProfile(toDisplayName(defaultProfilePath));
     }
 
     private void createProfileFile(Filepath profile) throws IOException {

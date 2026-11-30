@@ -3,14 +3,16 @@ package com.flippingcopilot.rs;
 import com.flippingcopilot.controller.Persistance;
 import com.flippingcopilot.model.AccountSuggestionPreferences;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.*;
-import com.google.inject.name.Named;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.Filepath;
 
 import java.io.IOException;
 import java.nio.file.*;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.Objects;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 @Singleton
 @Slf4j
@@ -18,47 +20,58 @@ public class AccountSuggestionPreferencesRS extends ReactiveStateImpl<AccountSug
 
     private final Persistance persistance;
     private final Gson gson;
+    // RuneLite's single-thread executor runs account loads and saves in submission order.
     private final ScheduledExecutorService executorService;
     private final ReactiveState<Long> accountHashState;
+    private Future<?> pendingIO;
+    private Future<?> accountLoad;
+    private volatile Long loadedAccountHash;
 
     @Inject
     public AccountSuggestionPreferencesRS(Persistance persistance, Gson gson,
-                                          @Named("copilotExecutor") ScheduledExecutorService executorService,
+                                          ScheduledExecutorService executorService,
                                           OsrsLoginRS osrsLoginRS) {
         super(new AccountSuggestionPreferences());
         this.persistance = persistance;
         this.gson = gson;
         this.executorService = executorService;
         this.accountHashState = ReactiveStateUtil.derive(osrsLoginRS, s -> s == null ? null : s.accountHash);
-        this.accountHashState.registerListener(ah -> this.executorService.submit(() -> loadAccountPreferences(ah)));
-        Long accountHash = accountHashState.get();
-        this.executorService.submit(() -> loadAccountPreferences(accountHash));
+        this.accountHashState.registerListener(this::queueLoad);
+        queueLoad(accountHashState.get());
+    }
+
+    private synchronized void queueLoad(Long accountHash) {
+        accountLoad = executorService.submit(() -> loadAccountPreferences(accountHash));
+        pendingIO = accountLoad;
+    }
+
+    public synchronized Future<?> pendingWrites() {
+        return pendingIO;
     }
 
     /**
-     * True once an OSRS account hash is known. The hash is retained after logout, so preferences
+     * True once the current account's preferences are loaded. The hash is retained after logout, so preferences
      * remain editable and persistable for the last account seen in this client run.
      */
-    public boolean hasAccount() {
-        return accountHashState.get() != null;
+    public synchronized boolean hasAccount() {
+        return accountLoad.isDone() && loadedAccountHash != null && loadedAccountHash.equals(accountHashState.get());
     }
 
-    public void updateAndPersist(AccountSuggestionPreferences preferences) {
-        Long osrsAccountHash = accountHashState.get();
-        if (osrsAccountHash == null) {
-            // Callers must gate on hasAccount(); reaching here drops the change on the floor.
-            log.error("updateAndPersist called before any OSRS account hash is known, discarding {}", preferences);
-        } else {
+    public synchronized void updateAndPersist(Consumer<AccountSuggestionPreferences> change) {
+        if (hasAccount()) {
+            AccountSuggestionPreferences preferences = get();
+            change.accept(preferences);
+            Long accountHash = loadedAccountHash;
+            String json = gson.toJson(preferences);
+            pendingIO = executorService.submit(() -> persist(json, accountHash));
             forceSet(preferences);
-            executorService.submit(() -> persist(preferences, osrsAccountHash));
         }
     }
 
-    private synchronized void persist(AccountSuggestionPreferences preferences, Long ah) {
+    private void persist(String toWrite, Long ah) {
         Filepath file = accountPreferencesPath(ah);
         Filepath tmpFile = file.getParent().joinSegment(file.getFileName() + ".tmp");
         try {
-            String toWrite = gson.toJson(preferences);
             try {
                 tmpFile.write(toWrite);
                 tmpFile.moveTo(file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -78,11 +91,14 @@ public class AccountSuggestionPreferencesRS extends ReactiveStateImpl<AccountSug
                 if (file.exists()) {
                     preferences = gson.fromJson(Persistance.readString(file), AccountSuggestionPreferences.class);
                 }
-            } catch (IOException e) {
+            } catch (IOException | JsonParseException e) {
                 log.warn("error loading account preferences json file {}", file, e);
             }
         }
-        set(preferences);
+        if (Objects.equals(accountHash, accountHashState.get())) {
+            loadedAccountHash = accountHash;
+            forceSet(preferences == null ? new AccountSuggestionPreferences() : preferences);
+        }
     }
 
     private Filepath accountPreferencesPath(Long accountHash) {

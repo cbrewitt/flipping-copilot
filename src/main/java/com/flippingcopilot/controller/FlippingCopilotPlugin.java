@@ -108,6 +108,8 @@ public class FlippingCopilotPlugin extends Plugin {
 	@Inject
 	private OsrsLoginRS osrsLoginRS;
 	@Inject
+	private AccountSuggestionPreferencesRS accountPreferences;
+	@Inject
 	private FlippingCopilotConfigRS configRS;
 	@Inject
 	private InventorySlotTooltipOverlay inventorySlotTooltipOverlay;
@@ -366,7 +368,7 @@ public class FlippingCopilotPlugin extends Plugin {
 						return true;
 					}
 					final String name = osrsLoginManager.getPlayerDisplayName();
-					if(name == null) {
+					if(name == null || !accountPreferences.hasAccount()) {
 						return false;
 					}
 					statsPanel.resetIntervalDropdownToSession();
@@ -395,6 +397,7 @@ public class FlippingCopilotPlugin extends Plugin {
 	@Subscribe
 	public void onClientShutdown(ClientShutdown clientShutdownEvent) {
 		log.debug("client shutdown event received");
+		clientShutdownEvent.waitFor(accountPreferences.pendingWrites());
 		offerManager.saveAll();
 		if(copilotLoginRS.get().isLoggedIn()) {
 			String displayName = osrsLoginManager.getLastDisplayName();
