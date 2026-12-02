@@ -46,7 +46,7 @@ public class GeOfferTooltipOverlay extends Overlay {
             GrandExchangeOffer live = client.getGrandExchangeOffers()[slot];
             if (live == null) break;
             Offer offer = Offer.fromRunelite(live, slot);
-            if (offer.getStatus() == OfferStatus.EMPTY) break;
+            if (!offer.isActive()) break;
 
             Suggestion.SlotEstimate estimate = suggestionManager.getSlotEstimates()[slot];
             Long profit;
@@ -54,14 +54,11 @@ public class GeOfferTooltipOverlay extends Overlay {
                 profit = profitCalculator.calculateProfitPerItem(offer.getItemId(), offer.getPrice());
                 if (profit != null) profit *= offer.getAmountTotal();
             } else {
-                if (!offer.isActive() && offer.getAmountTraded() == 0) break;
                 profit = estimate == null ? null : estimate.profit;
             }
-            String text = "Profit: " + UIUtilities.colorTooltipValue(profit == null ? "Unknown" : UIUtilities.formatProfit(profit));
-            if (offer.isActive()) {
-                text += "<br>Estimated time: " + (estimate == null || estimate.duration == null
-                        ? "Unknown" : UIUtilities.formatSuggestionDuration(estimate.duration));
-            }
+            String text = "Est. profit: " + UIUtilities.colorTooltipValue(profit == null ? "Unknown" : UIUtilities.formatProfit(profit));
+            text += "<br>Est. time: " + (estimate == null || estimate.duration == null
+                    ? "Unknown" : UIUtilities.formatSuggestionDuration(estimate.duration));
             tooltipManager.add(new Tooltip(text));
             break;
         }
