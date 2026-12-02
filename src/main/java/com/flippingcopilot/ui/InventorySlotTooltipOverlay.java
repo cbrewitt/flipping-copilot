@@ -31,9 +31,6 @@ public class InventorySlotTooltipOverlay extends Overlay {
 
     private static final String UNREALISED_PROFIT_PREFIX = "Unrealized Profit: ";
     private static final String UNREALISED_ROI_PREFIX = "Unrealized ROI: ";
-    private static final String POSITIVE_COLOR = "<col=50dc78>";
-    private static final String NEGATIVE_COLOR = "<col=e65a5a>";
-    private static final String COLOR_END = "</col>";
 
     private final Client client;
     private final InventorySlotTooltipDataProvider tooltipDataProvider;
@@ -161,13 +158,7 @@ public class InventorySlotTooltipOverlay extends Overlay {
             return null;
         }
 
-        String value = line.substring(prefix.length());
-        if ("Unknown".equals(value)) {
-            return line;
-        }
-
-        String color = value.startsWith("-") ? NEGATIVE_COLOR : POSITIVE_COLOR;
-        return prefix + color + value + COLOR_END;
+        return prefix + UIUtilities.colorTooltipValue(line.substring(prefix.length()));
     }
 
     @RequiredArgsConstructor

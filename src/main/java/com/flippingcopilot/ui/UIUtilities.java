@@ -70,6 +70,12 @@ public class UIUtilities {
         return quantityToRSDecimalStack(profit, true) + " gp";
     }
 
+    static String colorTooltipValue(String value) {
+        if ("Unknown".equals(value)) return value;
+        String color = value.startsWith("-") ? "<col=e65a5a>" : "<col=50dc78>";
+        return color + value + "</col>";
+    }
+
     public static String formatProfitWithoutGp(long profit) {
         return quantityToRSDecimalStack(profit, true);
     }

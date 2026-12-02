@@ -94,7 +94,7 @@ public class FlippingCopilotPlugin extends Plugin {
 	@Inject
 	private OfferManager offerManager;
 	@Inject
-	private TooltipController tooltipController;
+	private GeOfferTooltipOverlay geOfferTooltipOverlay;
   	@Inject
 	private MenuHandler menuHandler;
 	@Inject
@@ -158,6 +158,7 @@ public class FlippingCopilotPlugin extends Plugin {
 		boolean hadExistingInstallation = persistance.hasExistingInstallation();
 		keybindHandler.register();
 		overlayManager.add(inventorySlotTooltipOverlay);
+		overlayManager.add(geOfferTooltipOverlay);
 		overlayManager.add(inventoryPortfolioBadgeOverlay);
 		overlayManager.add(portfolioBankTabBadgeOverlay);
 		portfolioBankTagController.startUp();
@@ -211,6 +212,7 @@ public class FlippingCopilotPlugin extends Plugin {
 			sessionStatsTask = null;
 		}
 		overlayManager.remove(inventorySlotTooltipOverlay);
+		overlayManager.remove(geOfferTooltipOverlay);
 		overlayManager.remove(inventoryPortfolioBadgeOverlay);
 		overlayManager.remove(portfolioBankTabBadgeOverlay);
 		portfolioBankTagController.shutDown();
@@ -307,7 +309,6 @@ public class FlippingCopilotPlugin extends Plugin {
 
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired e) {
-		tooltipController.tooltip(e);
 		gameUiChangesHandler.onScriptPostFired(e);
 	}
 

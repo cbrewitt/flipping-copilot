@@ -24,7 +24,7 @@ public enum OfferStatus {
         }
     }
 
-    static OfferStatus fromRunelite(GrandExchangeOfferState state) {
+    public static OfferStatus fromRunelite(GrandExchangeOfferState state) {
         OfferStatus status;
         switch (state) {
             case SELLING:
