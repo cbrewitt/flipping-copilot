@@ -1,9 +1,5 @@
 package com.flippingcopilot.ui;
 
-import com.flippingcopilot.model.Offer;
-import com.flippingcopilot.model.OfferStatus;
-import com.flippingcopilot.model.Suggestion;
-import com.flippingcopilot.model.SuggestionManager;
 import com.flippingcopilot.util.ProfitCalculator;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
@@ -15,6 +11,7 @@ import net.runelite.client.ui.overlay.tooltip.*;
 import javax.inject.*;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.util.Locale;
 
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -22,7 +19,6 @@ public class GeOfferTooltipOverlay extends Overlay {
     private final Client client;
     private final ProfitCalculator profitCalculator;
     private final TooltipManager tooltipManager;
-    private final SuggestionManager suggestionManager;
 
     {
         setPosition(OverlayPosition.DYNAMIC);
@@ -43,22 +39,16 @@ public class GeOfferTooltipOverlay extends Overlay {
                 continue;
             }
             int slot = widgetId - InterfaceID.GeOffers.INDEX_0;
-            GrandExchangeOffer live = client.getGrandExchangeOffers()[slot];
-            if (live == null) break;
-            Offer offer = Offer.fromRunelite(live, slot);
-            if (!offer.isActive()) break;
+            GrandExchangeOffer offer = client.getGrandExchangeOffers()[slot];
+            if (offer == null || offer.getState() != GrandExchangeOfferState.SELLING) break;
 
-            Suggestion.SlotEstimate estimate = suggestionManager.getSlotEstimates()[slot];
-            Long profit;
-            if (offer.getStatus() == OfferStatus.SELL) {
-                profit = profitCalculator.calculateProfitPerItem(offer.getItemId(), offer.getPrice());
-                if (profit != null) profit *= offer.getAmountTotal();
-            } else {
-                profit = estimate == null ? null : estimate.profit;
-            }
-            String text = "Est. profit: " + UIUtilities.colorTooltipValue(profit == null ? "Unknown" : UIUtilities.formatProfit(profit));
-            text += "<br>Est. time: " + (estimate == null || estimate.duration == null
-                    ? "Unknown" : UIUtilities.formatSuggestionDuration(estimate.duration));
+            Long unitCost = profitCalculator.portfolioUnitBuyPrice(offer.getItemId());
+            Long profit = profitCalculator.calculateProfitPerItem(offer.getItemId(), offer.getPrice(), unitCost);
+            if (profit != null) profit *= offer.getTotalQuantity();
+            long cost = unitCost == null ? 0 : unitCost * offer.getTotalQuantity();
+            String roi = profit == null || cost <= 0 ? "Unknown" : String.format(Locale.ENGLISH, "%.2f%%", 100.0 * profit / cost);
+            String text = "Profit: " + UIUtilities.colorTooltipValue(profit == null ? "Unknown" : UIUtilities.formatProfit(profit));
+            text += "<br>ROI: " + UIUtilities.colorTooltipValue(roi);
             tooltipManager.add(new Tooltip(text));
             break;
         }

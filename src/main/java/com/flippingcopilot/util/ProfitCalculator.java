@@ -94,17 +94,17 @@ public class ProfitCalculator {
     }
 
     public Long calculateProfitPerItem(int itemId, long sellPrice) {
-        if (sellPrice <= 0) {
-            return null;
-        }
-        Long avgBuyPrice = portfolioUnitBuyPrice(itemId);
-        if (avgBuyPrice == null) {
+        return calculateProfitPerItem(itemId, sellPrice, portfolioUnitBuyPrice(itemId));
+    }
+
+    public Long calculateProfitPerItem(int itemId, long sellPrice, Long avgBuyPrice) {
+        if (sellPrice <= 0 || avgBuyPrice == null) {
             return null;
         }
         return calculateProfitPerItem(itemId, sellPrice, avgBuyPrice, markets.get());
     }
 
-    private Long portfolioUnitBuyPrice(int itemId) {
+    public Long portfolioUnitBuyPrice(int itemId) {
         if (!portfolioStateRS.get().isLoaded()) {
             return null;
         }
