@@ -139,6 +139,10 @@ public class GrandExchangeOfferEventHandler {
             return;
         }
 
+        if (isNewOffer(prev, o) || prev.getState() != o.getState()
+                || (o.getState() != GrandExchangeOfferState.BUYING && o.getState() != GrandExchangeOfferState.SELLING)) {
+            suggestionManager.invalidateSlot(slot);
+        }
         o.setCopilotPriceUsed(wasCopilotPriceUsed(o, prev));
         o.setWasCopilotSuggestion(wasCopilotSuggestion(o, prev));
 

@@ -14,6 +14,28 @@ public class SuggestionManager {
     private volatile boolean suggestionRequestInProgress;
     private volatile boolean graphDataReadingInProgress;
     private volatile boolean suggestionRefreshPending;
+    private final int[] slotRevisions = new int[StatusOfferList.NUM_SLOTS];
+    private final Suggestion.SlotEstimate[] slotEstimates = new Suggestion.SlotEstimate[StatusOfferList.NUM_SLOTS];
+
+    private int[] pendingSlotRevisions;
+
+    public int[] requestSlotEstimates() {
+        pendingSlotRevisions = slotRevisions.clone();
+        return pendingSlotRevisions;
+    }
+
+    public void invalidateSlot(int slot) {
+        slotRevisions[slot]++;
+        slotEstimates[slot] = null;
+    }
+
+    public void updateSlotEstimates(int[] requested, Suggestion suggestion) {
+        if (requested != pendingSlotRevisions) return;
+        for (int i = 0; i < requested.length; i++) {
+            if (requested[i] == slotRevisions[i]) slotEstimates[i] = suggestion == null ? null : suggestion.slotEstimates[i];
+        }
+    }
+
     private Instant lastFailureAt;
     private HttpResponseException suggestionError;
     private Suggestion suggestion;
@@ -42,6 +64,8 @@ public class SuggestionManager {
     }
 
     public void reset() {
+        pendingSlotRevisions = null;
+        for (int i = 0; i < slotEstimates.length; i++) invalidateSlot(i);
         suggestionRequestInProgress = false;
         graphDataReadingInProgress = false;
         suggestionNeeded = false;

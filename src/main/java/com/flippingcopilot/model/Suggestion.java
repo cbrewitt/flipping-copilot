@@ -36,6 +36,28 @@ public class Suggestion {
     private Data graphData;
     private Instant timeIssued;
 
+    final SlotEstimate[] slotEstimates = new SlotEstimate[StatusOfferList.NUM_SLOTS];
+
+    public static class SlotEstimate {
+        public Long profit;
+        public Double duration;
+
+        static void decode(byte[] bytes, SlotEstimate[] slots) throws IOException {
+            CodedInputStream in = CodedInputStream.newInstance(bytes);
+            SlotEstimate estimate = new SlotEstimate();
+            int slot = 0;
+            for (int tag; (tag = in.readTag()) != 0;) {
+                switch (tag) {
+                    case 8: slot = in.readInt32(); break;
+                    case 16: estimate.profit = in.readInt64(); break;
+                    case 25: estimate.duration = in.readDouble(); break;
+                    default: in.skipField(tag);
+                }
+            }
+            if (slot >= 0 && slot < slots.length) slots[slot] = estimate;
+        }
+    }
+
     @Setter
     @Getter
     @AllArgsConstructor
@@ -333,6 +355,9 @@ public class Suggestion {
                         break;
                     case 19:
                         suggestion.isHold = input.readBool();
+                        break;
+                    case 20:
+                        SlotEstimate.decode(input.readByteArray(), suggestion.slotEstimates);
                         break;
                     default:
                         input.skipField(tag);
