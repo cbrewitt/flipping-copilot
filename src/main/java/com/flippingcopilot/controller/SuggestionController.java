@@ -160,14 +160,12 @@ public class SuggestionController {
         suggestionManager.setSuggestionRefreshPending(false);
         boolean skipGraphData = config.lowDataMode();
         suggestionManager.setGraphDataReadingInProgress(!skipGraphData);
-        int[] slotRevisions = suggestionManager.requestSlotEstimates();
         Consumer<Suggestion> suggestionConsumer = newSuggestion -> {
             if (accountStatus.isSellFromBank() != accountPreferences.get().isSellFromBank()) {
                 suggestionManager.setSuggestionRequestInProgress(false);
                 suggestionManager.setSuggestionNeeded(true);
                 return;
             }
-            suggestionManager.updateSlotEstimates(slotRevisions, newSuggestion);
             handleSuggestionReceived(oldSuggestion, newSuggestion, accountStatus);
         };
         Consumer<Data> graphDataConsumer = (d) -> {
@@ -179,7 +177,6 @@ public class SuggestionController {
             suggestionManager.setGraphDataReadingInProgress(false);
         };
         Consumer<HttpResponseException> onFailure = (e) -> {
-            suggestionManager.updateSlotEstimates(slotRevisions, null);
             suggestionManager.setSuggestion(null);
             suggestionManager.setSuggestionError(e);
             suggestionManager.setSuggestionRequestInProgress(false);
