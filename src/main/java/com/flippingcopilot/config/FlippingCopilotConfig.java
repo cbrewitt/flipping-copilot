@@ -247,6 +247,18 @@ public interface FlippingCopilotConfig extends Config
         return true;
     }
 
+    @ConfigItem(
+            keyName = "offerTooltips",
+            name = "Enable offer tooltips",
+            description = "Show profit and ROI when hovering over an active GE sell offer.",
+            section = appearanceSection,
+            position = 8
+    )
+    default boolean offerTooltips()
+    {
+        return true;
+    }
+
     @ConfigSection(
             name = "Slot Price Coloring",
             description = "Configure GE slot price colors based on profitability",

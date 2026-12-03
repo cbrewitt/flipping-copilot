@@ -12,7 +12,6 @@ import java.util.*;
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class ProfitCalculator {
-    private static final int GE_SLOT_COUNT = 8;
     private final static long MAX_PRICE_FOR_GE_TAX = 250000000;
     private final static long GE_TAX_CAP = 5000000;
     private final static HashSet<Integer> GE_TAX_EXEMPT_ITEMS = new HashSet<>(
@@ -95,36 +94,17 @@ public class ProfitCalculator {
     }
 
     public Long calculateProfitPerItem(int itemId, long sellPrice) {
-        if (sellPrice <= 0) {
-            return null;
-        }
-        Long avgBuyPrice = portfolioUnitBuyPrice(itemId);
-        if (avgBuyPrice == null) {
+        return calculateProfitPerItem(itemId, sellPrice, portfolioUnitBuyPrice(itemId));
+    }
+
+    public Long calculateProfitPerItem(int itemId, long sellPrice, Long avgBuyPrice) {
+        if (sellPrice <= 0 || avgBuyPrice == null) {
             return null;
         }
         return calculateProfitPerItem(itemId, sellPrice, avgBuyPrice, markets.get());
     }
 
-    public long getProfitByItemName(String itemName) {
-        if (itemName == null || !portfolioStateRS.get().isLoaded()) {
-            return 0;
-        }
-        long accountHash = client.getAccountHash();
-        for (int slotIndex = 0; slotIndex < GE_SLOT_COUNT; slotIndex++) {
-            SavedOffer offer = offerManager.loadOffer(accountHash, slotIndex);
-            if (offer == null || !offer.getOfferStatus().equals(OfferStatus.SELL)) {
-                continue;
-            }
-            PortfolioItemCardData card = portfolioStateRS.get().getItemCardDataByItemId().get(offer.getItemId());
-            if (card == null || card.getUnitBuyPrice() <= 0 || !itemName.equals(card.getItemName())) {
-                continue;
-            }
-            return calculateProfitPerItem(offer.getItemId(), offer.getPrice(), card.getUnitBuyPrice(), markets.get()) * offer.getTotalQuantity();
-        }
-        return 0;
-    }
-
-    private Long portfolioUnitBuyPrice(int itemId) {
+    public Long portfolioUnitBuyPrice(int itemId) {
         if (!portfolioStateRS.get().isLoaded()) {
             return null;
         }
