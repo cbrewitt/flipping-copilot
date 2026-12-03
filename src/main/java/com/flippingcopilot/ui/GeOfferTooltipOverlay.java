@@ -1,5 +1,6 @@
 package com.flippingcopilot.ui;
 
+import com.flippingcopilot.config.FlippingCopilotConfig;
 import com.flippingcopilot.util.ProfitCalculator;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
@@ -19,6 +20,7 @@ public class GeOfferTooltipOverlay extends Overlay {
     private final Client client;
     private final ProfitCalculator profitCalculator;
     private final TooltipManager tooltipManager;
+    private final FlippingCopilotConfig config;
 
     {
         setPosition(OverlayPosition.DYNAMIC);
@@ -28,6 +30,7 @@ public class GeOfferTooltipOverlay extends Overlay {
 
     @Override
     public Dimension render(Graphics2D graphics) {
+        if (!config.offerTooltips()) return null;
         Widget overview = client.getWidget(InterfaceID.GeOffers.INDEX);
         if (overview == null || overview.isHidden() || client.isMenuOpen()) {
             return null;
@@ -44,10 +47,11 @@ public class GeOfferTooltipOverlay extends Overlay {
 
             Long unitCost = profitCalculator.portfolioUnitBuyPrice(offer.getItemId());
             Long profit = profitCalculator.calculateProfitPerItem(offer.getItemId(), offer.getPrice(), unitCost);
-            if (profit != null) profit *= offer.getTotalQuantity();
             long cost = unitCost == null ? 0 : unitCost * offer.getTotalQuantity();
-            String roi = profit == null || cost <= 0 ? "Unknown" : String.format(Locale.ENGLISH, "%.2f%%", 100.0 * profit / cost);
-            String text = "Profit: " + UIUtilities.colorTooltipValue(profit == null ? "Unknown" : UIUtilities.formatProfit(profit));
+            if (profit == null || cost <= 0) break;
+            profit *= offer.getTotalQuantity();
+            String roi = String.format(Locale.ENGLISH, "%.2f%%", 100.0 * profit / cost);
+            String text = "Profit: " + UIUtilities.colorTooltipValue(UIUtilities.formatProfit(profit));
             text += "<br>ROI: " + UIUtilities.colorTooltipValue(roi);
             tooltipManager.add(new Tooltip(text));
             break;
