@@ -23,6 +23,7 @@ public class AccountStatusManager {
     private final PausedManager pausedManager;
     private final PortfolioController portfolioController;
     private final GrandExchange grandExchange;
+    private final PlayerLocationController playerLocationController;
     private final BankStateRS bankStateRS;
     private final TransactionManager transactionManager;
     private final HeldItemSyncStateRS heldItemSyncStateRS;
@@ -60,6 +61,8 @@ public class AccountStatusManager {
         status.setF2pOnlyMode(suggestionPreferencesManager.isF2pOnlyMode());
         status.setWorldMember(osrsLoginManager.isMembersWorld());
         status.setAccountMember(osrsLoginManager.isAccountMember());
+        status.setGeOpen(grandExchange.isOpen());
+        status.setAtGe(playerLocationController.isNearGE());
         status.setSuggestionsPaused(pausedManager.isPaused());
         status.setBlockedItems(suggestionPreferencesManager.blockedItems());
         status.setTimeframe(suggestionPreferencesManager.getTimeframe());

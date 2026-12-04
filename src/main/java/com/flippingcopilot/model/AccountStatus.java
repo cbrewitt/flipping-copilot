@@ -21,6 +21,8 @@ public class AccountStatus {
     private Map<Integer, Long> uncollected;
     private boolean isWorldMember = false;
     private boolean isAccountMember = false;
+    private boolean geOpen;
+    private boolean atGe;
     private int skipSuggestion = -1;
     private String displayName;
     private Boolean suggestionsPaused;
@@ -168,7 +170,7 @@ public class AccountStatus {
         return offers.getGpOnMarket() + inventory.getTotalGp();
     }
 
-    private Set<SuggestionType> resolveRequestedSuggestionTypes(boolean geOpen) {
+    private Set<SuggestionType> resolveRequestedSuggestionTypes() {
         Set<SuggestionType> requestedSuggestionTypes = SuggestionType.abortAndModifyTypes();
         requestedSuggestionTypes.add(SuggestionType.SELL);
         if (geOpen && !sellOnlyMode) {
@@ -181,7 +183,7 @@ public class AccountStatus {
         return reservedSlots == null ? 0 : reservedSlots;
     }
 
-    public synchronized byte[] encodeProto( boolean geOpen, boolean sendGraphData) {
+    public synchronized byte[] encodeProto(boolean sendGraphData) {
         return ProtoUtils.encodeMessage(out -> {
             out.writeInt32(8, version);
             if (displayName != null && !displayName.isEmpty()) {
@@ -211,7 +213,7 @@ public class AccountStatus {
             out.writeBool(11, f2pOnlyMode);
             ProtoUtils.writePacked(out, 12, blockedItems, CodedOutputStream::writeInt32NoTag);
 
-            Set<SuggestionType> requestedSuggestionTypes = resolveRequestedSuggestionTypes(geOpen);
+            Set<SuggestionType> requestedSuggestionTypes = resolveRequestedSuggestionTypes();
             List<Integer> requestedSuggestionTypeInts = new java.util.ArrayList<>(requestedSuggestionTypes.size());
             for (SuggestionType suggestionType : requestedSuggestionTypes) {
                 requestedSuggestionTypeInts.add(suggestionType.protoInt());
@@ -247,6 +249,8 @@ public class AccountStatus {
             }
             out.writeBool(30, buyAndHold);
             out.writeBool(36, sellFromBank);
+            out.writeBool(37, geOpen);
+            out.writeBool(38, atGe);
             ProtoUtils.writePacked(out, 31, syncExcluded, CodedOutputStream::writeInt32NoTag);
             out.writeBool(32, allowedSync);
             ProtoUtils.writeMap(

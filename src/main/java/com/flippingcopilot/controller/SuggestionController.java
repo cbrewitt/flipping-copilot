@@ -192,8 +192,7 @@ public class SuggestionController {
         suggestionPanel.refresh();
         log.debug("tick {} getting suggestion", client.getTickCount());
         boolean sendGraphData = config.priceGraphWebsite() == FlippingCopilotConfig.PriceGraphWebsite.FLIPPING_COPILOT && !config.lowDataMode();
-        boolean geOpen = grandExchange.isOpen();
-        apiRequestHandler.getSuggestionAsync(accountStatus.encodeProto(geOpen, sendGraphData), suggestionConsumer, graphDataConsumer, onFailure);
+        apiRequestHandler.getSuggestionAsync(accountStatus.encodeProto(sendGraphData), suggestionConsumer, graphDataConsumer, onFailure);
     }
 
     void handleDumpSuggestion(Suggestion suggestion) {

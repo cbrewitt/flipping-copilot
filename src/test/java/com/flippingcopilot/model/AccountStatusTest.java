@@ -58,7 +58,7 @@ public class AccountStatusTest {
         AccountStatus accountStatus = new AccountStatus();
         accountStatus.setUncollected(Collections.emptyMap());
 
-        byte[] payload = accountStatus.encodeProto(true, false);
+        byte[] payload = accountStatus.encodeProto(false);
 
         assert contains(payload, new byte[]{(byte) 0xF0, 0x01, 0x01});
         assert !contains(payload, new byte[]{(byte) 0xE8, 0x01, 0x01});
@@ -79,15 +79,28 @@ public class AccountStatusTest {
         AccountStatus status = new AccountStatus();
         status.setUncollected(Collections.emptyMap());
         status.setBuyAndHold(false);
-        assertEquals(Boolean.TRUE, readSellFromBank(status));
+        assertEquals(Boolean.TRUE, readBool(status, 36));
         status.setSellFromBank(false);
-        assertEquals(Boolean.FALSE, readSellFromBank(status));
+        assertEquals(Boolean.FALSE, readBool(status, 36));
     }
 
-    private static Boolean readSellFromBank(AccountStatus status) throws IOException {
-        CodedInputStream input = CodedInputStream.newInstance(status.encodeProto(true, false));
+    @Test
+    public void sendsGeWindowAndLocationIndependently() throws IOException {
+        AccountStatus status = new AccountStatus();
+        status.setUncollected(Collections.emptyMap());
+        status.setAtGe(true);
+        assertEquals(Boolean.FALSE, readBool(status, 37));
+        assertEquals(Boolean.TRUE, readBool(status, 38));
+        status.setGeOpen(true);
+        status.setAtGe(false);
+        assertEquals(Boolean.TRUE, readBool(status, 37));
+        assertEquals(Boolean.FALSE, readBool(status, 38));
+    }
+
+    private static Boolean readBool(AccountStatus status, int field) throws IOException {
+        CodedInputStream input = CodedInputStream.newInstance(status.encodeProto(false));
         for (int tag = input.readTag(); tag != 0; tag = input.readTag()) {
-            if (WireFormat.getTagFieldNumber(tag) == 36) {
+            if (WireFormat.getTagFieldNumber(tag) == field) {
                 return input.readBool();
             }
             input.skipField(tag);
