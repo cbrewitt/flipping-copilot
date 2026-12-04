@@ -3,6 +3,7 @@ package com.flippingcopilot.controller;
 import net.runelite.api.gameval.InterfaceID;
 
 import com.flippingcopilot.model.GEOfferScreenSetupOfferState;
+import com.flippingcopilot.model.Suggestion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -23,6 +24,60 @@ public class GrandExchange {
     static final int GE_SETUP_PRICE_VARP = 5753;
 
     private final Client client;
+
+    private Suggestion submittedFor;
+    private int submittedSlot;
+    private final SubmittedAmount submittedPrice = new SubmittedAmount();
+    private final SubmittedAmount submittedQuantity = new SubmittedAmount();
+
+    static class SubmittedAmount {
+        private long value = -1;
+        private long previous;
+        private int tick;
+
+        void set(long amount, long live, int tick) {
+            value = Math.max(0, amount);
+            previous = live;
+            this.tick = tick;
+        }
+
+        long resolve(long live, long expected, int now) {
+            if (value < 0) return live;
+            // An Enter just before a tick boundary can receive its GE update during the following tick.
+            if (live == value || (value == expected && (live != previous || now - tick > 1))) {
+                value = -1;
+                return live;
+            }
+            return value;
+        }
+    }
+
+    void clearSubmittedAmounts() {
+        submittedFor = null;
+        submittedPrice.value = submittedQuantity.value = -1;
+    }
+
+    private boolean trackSubmittedOffer(Suggestion suggestion) {
+        int slot = getOpenSlot();
+        if (slot < 0 || suggestion == null || client.getVarpValue(CURRENT_GE_ITEM) != suggestion.getItemId()
+                || !getOfferType().equals(suggestion.offerType())) {
+            clearSubmittedAmounts();
+            return false;
+        }
+        if (submittedFor != suggestion || submittedSlot != slot) {
+            clearSubmittedAmounts();
+            submittedFor = suggestion;
+            submittedSlot = slot;
+        }
+        return true;
+    }
+
+    void recordSubmission(Suggestion suggestion, boolean price, long amount) {
+        if (!trackSubmittedOffer(suggestion)) return;
+        int tick = client.getTickCount();
+        if (price) submittedPrice.set(amount, getOfferPrice(), tick);
+        else submittedQuantity.set(amount <= Integer.MAX_VALUE ? amount : 0, getOfferQuantity(), tick);
+    }
 
     boolean isHomeScreenOpen() {
         return isOpen() && !isSlotOpen();
@@ -132,16 +187,17 @@ public class GrandExchange {
         return offerContainer.getChild(50);
     }
 
-    public GEOfferScreenSetupOfferState getOfferScreenSetupOfferState() {
-        if (!isSlotOpen() || !isSetupOfferOpen()) {
-            return null;
+    GEOfferScreenSetupOfferState getOfferScreenSetupOfferState(Suggestion suggestion) {
+        if (!isSlotOpen() || !isSetupOfferOpen()) return null;
+        long price = getOfferPrice();
+        int quantity = getOfferQuantity();
+        if (submittedFor != null && trackSubmittedOffer(suggestion)) {
+            int tick = client.getTickCount();
+            price = submittedPrice.resolve(price, suggestion.getPrice(), tick);
+            quantity = (int) submittedQuantity.resolve(quantity, suggestion.getQuantity(), tick);
         }
-        return new GEOfferScreenSetupOfferState(
-                getOfferType(),
-                client.getVarpValue(CURRENT_GE_ITEM),
-                getOfferPrice(),
-                getOfferQuantity(),
-                isSearchOpen());
+        return new GEOfferScreenSetupOfferState(getOfferType(), client.getVarpValue(CURRENT_GE_ITEM),
+                price, quantity, isSearchOpen());
     }
 
     Widget getBackButton() {

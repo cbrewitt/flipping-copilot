@@ -11,6 +11,7 @@ import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.*;
 import net.runelite.client.callback.ClientThread;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import javax.inject.*;
 import net.runelite.api.gameval.InterfaceID;
@@ -21,6 +22,8 @@ import net.runelite.api.gameval.InterfaceID;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class GameUiChangesHandler {
     private static final int GE_HISTORY_TAB_WIDGET_ID = 149;
+    // Script 681 calls this parser immediately before submitting a numeric dialog.
+    private static final int SCRIPT_PARSE_SUBMITTED_AMOUNT = 9903;
     private static final int SCRIPT_GE_COLLECT = 782;
     private static final int SCRIPT_GE_SLOT_REDRAW = 804;
     private static final String BANK_TAG_TAB_VIEW_OPTION = "View tag tab";
@@ -60,19 +63,11 @@ public class GameUiChangesHandler {
             clientThread.invokeLater(gePreviousSearch::showSuggestedItemInSearch);
         }
 
-        if (quantityOrPriceChatboxOpen
-                && event.getIndex() == VarClientID.MESLAYERMODE
+        if (event.getIndex() == VarClientID.MESLAYERMODE
                 && client.getVarcIntValue(VarClientID.MESLAYERMODE) == 0
-        ) {
-            quantityOrPriceChatboxOpen = false;
-            return;
-        }
-
-        if (itemSearchChatboxOpen
-                && event.getIndex() == VarClientID.MESLAYERMODE
-                && client.getVarcIntValue(VarClientID.MESLAYERMODE) == 0
-        ) {
+                && (quantityOrPriceChatboxOpen || itemSearchChatboxOpen)) {
             clientThread.invokeLater(highlightController::redraw);
+            quantityOrPriceChatboxOpen = false;
             itemSearchChatboxOpen = false;
             return;
         }
@@ -120,6 +115,7 @@ public class GameUiChangesHandler {
 
     public void onWidgetClosed(WidgetClosed event) {
         if (event.getGroupId() == InterfaceID.GE_OFFERS) {
+            grandExchange.clearSubmittedAmounts();
             clientThread.invokeLater(highlightController::removeAll);
             suggestionManager.setSuggestionNeeded(true);
         }
@@ -143,6 +139,11 @@ public class GameUiChangesHandler {
     }
 
     public void handleMenuOptionClicked(MenuOptionClicked event) {
+        if (event.getParam1() >>> 16 == InterfaceID.GE_OFFERS
+                && event.getWidget() != grandExchange.getSetPriceButton()
+                && event.getWidget() != grandExchange.getSetQuantityButton()) {
+            grandExchange.clearSubmittedAmounts();
+        }
         if (event.getMenuOption().equals("Confirm") && grandExchange.isSlotOpen()) {
             log.debug("offer confirmed tick {}", client.getTickCount());
             heldItemSyncStateRS.delayForTicks(client.getTickCount(), 3);
@@ -175,6 +176,17 @@ public class GameUiChangesHandler {
     }
 
     public void onScriptPostFired(ScriptPostFired event) {
+        if (event.getScriptId() == SCRIPT_PARSE_SUBMITTED_AMOUNT
+                && OfferHandler.isNumericInputMode(client.getVarcIntValue(VarClientID.MESLAYERMODE))
+                && grandExchange.isSetupOfferOpen()) {
+            boolean price = offerHandler.isSettingPrice();
+            if (price || offerHandler.isSettingQuantity()) {
+                int size = client.getObjectStackSize();
+                Object parsed = size > 0 ? client.getObjectStack()[size - 1] : null;
+                long amount = parsed instanceof String ? NumberUtils.toLong((String) parsed) : 0;
+                grandExchange.recordSubmission(suggestionManager.getSuggestion(), price, amount);
+            }
+        }
         if (event.getScriptId() == SCRIPT_GE_COLLECT || event.getScriptId() == SCRIPT_GE_SLOT_REDRAW) {
             clientThread.invokeLater(slotProfitColorizer::updateAllSlots);
         }

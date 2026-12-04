@@ -303,7 +303,7 @@ public class HighlightController {
     private void drawOfferScreenHighlights(Suggestion suggestion) {
         boolean flashHighlight = suggestion.isBuyDumpSuggestion();
         Supplier<Color> blueHighlight = () -> highlightColorController.getBlueColor(flashHighlight);
-        GEOfferScreenSetupOfferState s = grandExchange.getOfferScreenSetupOfferState();
+        GEOfferScreenSetupOfferState s = grandExchange.getOfferScreenSetupOfferState(suggestion);
         if (s == null) {
             return;
         }
@@ -335,10 +335,10 @@ public class HighlightController {
 
         // Custom item choice case
         if (isCustomChoiceItem(s, offerTypeMatches, itemMatches)) {
-            if (s.offerPrice == offerManager.getViewedSlotItemPrice()) {
-                highlightConfirm(blueHighlight);
-            } else {
+            if (s.offerPrice != offerManager.getViewedSlotItemPrice()) {
                 highlightPrice(blueHighlight);
+            } else if (!config.disableLeftClickConfirm()) {
+                highlightConfirm(blueHighlight);
             }
             return;
         }
