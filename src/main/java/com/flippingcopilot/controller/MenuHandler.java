@@ -11,7 +11,6 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.chatbox.ChatboxPanelManager;
 import net.runelite.api.*;
 import net.runelite.api.events.MenuEntryAdded;
-import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
 
 import javax.inject.*;
@@ -365,8 +364,7 @@ public class MenuHandler {
 
         Suggestion suggestion = suggestionManager.getSuggestion();
         GEOfferScreenSetupOfferState state = grandExchange.getOfferScreenSetupOfferState(suggestion);
-        if (state == null || !state.offerDetailsCorrect(suggestion)
-                || OfferHandler.isNumericInputMode(client.getVarcIntValue(VarClientID.MESLAYERMODE))) {
+        if (state == null || !state.offerDetailsCorrect(suggestion)) {
             client.getMenu().createMenuEntry(-1).setOption("Nothing");
             event.getMenuEntry().setDeprioritized(true);
         }
