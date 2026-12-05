@@ -43,6 +43,13 @@ public class OfferManager {
     @Getter
     @Setter
     private long viewedSlotItemPrice = -1;
+    @Setter
+    private String viewedSlotOfferType;
+
+    public long getViewedSlotItemPrice(int itemId, String type) {
+        return itemId > 0 && itemId == viewedSlotItemId && type != null && type.equals(viewedSlotOfferType) ? viewedSlotItemPrice : -1;
+    }
+
     @Getter
     @Setter
     boolean offerJustPlaced = false;

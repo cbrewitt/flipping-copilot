@@ -364,7 +364,7 @@ public class MenuHandler {
 
         Suggestion suggestion = suggestionManager.getSuggestion();
         GEOfferScreenSetupOfferState state = grandExchange.getOfferScreenSetupOfferState(suggestion);
-        if (state == null || !state.offerDetailsCorrect(suggestion)) {
+        if (state == null || !state.allowLeftClickConfirm) {
             client.getMenu().createMenuEntry(-1).setOption("Nothing");
             event.getMenuEntry().setDeprioritized(true);
         }
