@@ -190,7 +190,7 @@ public class SuggestionPanel extends JPanel {
     private void handleGearClick() {
         isPreferencesPanelVisible = !isPreferencesPanelVisible;
         if (isPreferencesPanelVisible) {
-            setPanelHeight(280);
+            setPanelHeight(preferencesPanel.getPreferredSize().height);
         } else {
             setPanelHeight(DEFAULT_PANEL_HEIGHT);
         }

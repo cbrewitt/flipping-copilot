@@ -3,6 +3,7 @@ package com.flippingcopilot.controller;
 import net.runelite.api.gameval.InterfaceID;
 
 import com.flippingcopilot.model.GEOfferScreenSetupOfferState;
+import com.flippingcopilot.model.OfferManager;
 import com.flippingcopilot.model.Suggestion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,9 +25,12 @@ public class GrandExchange {
     static final int GE_SETUP_PRICE_VARP = 5753;
 
     private final Client client;
+    private final OfferManager offerManager;
 
     private Suggestion submittedFor;
-    private int submittedSlot;
+    private int submittedSlot = -1;
+    private int submittedItem;
+    private String submittedType;
     private final SubmittedAmount submittedPrice = new SubmittedAmount();
     private final SubmittedAmount submittedQuantity = new SubmittedAmount();
 
@@ -54,26 +58,28 @@ public class GrandExchange {
 
     void clearSubmittedAmounts() {
         submittedFor = null;
+        submittedSlot = -1;
         submittedPrice.value = submittedQuantity.value = -1;
     }
 
-    private boolean trackSubmittedOffer(Suggestion suggestion) {
+    private boolean trackSubmittedOffer(Suggestion suggestion, int item, String type) {
         int slot = getOpenSlot();
-        if (slot < 0 || suggestion == null || client.getVarpValue(CURRENT_GE_ITEM) != suggestion.getItemId()
-                || !getOfferType().equals(suggestion.offerType())) {
+        if (slot < 0 || item <= 0) {
             clearSubmittedAmounts();
             return false;
         }
-        if (submittedFor != suggestion || submittedSlot != slot) {
+        if (submittedFor != suggestion || submittedSlot != slot || submittedItem != item || !type.equals(submittedType)) {
             clearSubmittedAmounts();
             submittedFor = suggestion;
             submittedSlot = slot;
+            submittedItem = item;
+            submittedType = type;
         }
         return true;
     }
 
     void recordSubmission(Suggestion suggestion, boolean price, long amount) {
-        if (!trackSubmittedOffer(suggestion)) return;
+        if (!trackSubmittedOffer(suggestion, client.getVarpValue(CURRENT_GE_ITEM), getOfferType())) return;
         int tick = client.getTickCount();
         if (price) submittedPrice.set(amount, getOfferPrice(), tick);
         else submittedQuantity.set(amount <= Integer.MAX_VALUE ? amount : 0, getOfferQuantity(), tick);
@@ -189,15 +195,21 @@ public class GrandExchange {
 
     GEOfferScreenSetupOfferState getOfferScreenSetupOfferState(Suggestion suggestion) {
         if (!isSlotOpen() || !isSetupOfferOpen()) return null;
+        int item = client.getVarpValue(CURRENT_GE_ITEM);
+        String type = getOfferType();
+        boolean suggested = suggestion != null && suggestion.getItemId() == item && type.equals(suggestion.offerType());
+        long expectedPrice = suggested ? suggestion.getPrice() : offerManager.getViewedSlotItemPrice(item, type);
         long price = getOfferPrice();
         int quantity = getOfferQuantity();
-        if (submittedFor != null && trackSubmittedOffer(suggestion)) {
+        if (submittedSlot >= 0 && trackSubmittedOffer(suggestion, item, type)) {
             int tick = client.getTickCount();
-            price = submittedPrice.resolve(price, suggestion.getPrice(), tick);
-            quantity = (int) submittedQuantity.resolve(quantity, suggestion.getQuantity(), tick);
+            price = submittedPrice.resolve(price, expectedPrice, tick);
+            if (suggested) quantity = (int) submittedQuantity.resolve(quantity, suggestion.getQuantity(), tick);
         }
-        return new GEOfferScreenSetupOfferState(getOfferType(), client.getVarpValue(CURRENT_GE_ITEM),
-                price, quantity, isSearchOpen());
+        boolean correct = expectedPrice > 0 && price == expectedPrice
+                && (!suggested || (quantity > 0 && quantity == suggestion.getQuantity()));
+        boolean unpricedManualItem = item > 0 && !suggested && expectedPrice <= 0;
+        return new GEOfferScreenSetupOfferState(type, item, price, quantity, isSearchOpen(), correct, correct || unpricedManualItem);
     }
 
     Widget getBackButton() {

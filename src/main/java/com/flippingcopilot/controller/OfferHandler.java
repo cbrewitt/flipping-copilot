@@ -45,12 +45,15 @@ public class OfferHandler {
     public void fetchSlotItemPrice(boolean isViewingSlot, Supplier<OfferEditor> offerEditorSupplier) {
         if (isViewingSlot) {
             var currentItemId = client.getVarpValue(CURRENT_GE_ITEM);
+            String type = getOfferType();
+            offerManager.setViewedSlotItemPrice(-1);
+            offerManager.setViewedSlotOfferType(type);
             offerManager.setViewedSlotItemId(currentItemId);
             if (currentItemId == -1 || currentItemId == 0) return;
 
             var suggestion = suggestionManager.getSuggestion();
             if (suggestion != null && suggestion.getItemId() == currentItemId &&
-                    Objects.equals(suggestion.offerType(), getOfferType())) {
+                    Objects.equals(suggestion.offerType(), type)) {
                 offerManager.setViewedSlotItemPrice(suggestion.getPrice());
                 offerManager.setLastViewedSlotItemId(suggestion.getItemId());
                 offerManager.setLastViewedSlotItemPrice(suggestion.getPrice());
@@ -66,7 +69,8 @@ public class OfferHandler {
             BooleanSupplier current = markets.guard();
             Consumer<ItemPrice> itemPriceConsumer = (fetchedPrice) -> {
                 clientThread.invoke(() -> {
-                    if (!current.getAsBoolean()) return;
+                    if (!current.getAsBoolean() || currentItemId != offerManager.getViewedSlotItemId()
+                            || currentItemId != client.getVarpValue(CURRENT_GE_ITEM) || !Objects.equals(type, getOfferType())) return;
                     if (fetchedPrice == null) {
                         viewedSlotPriceErrorText = "Unknown error";
                         return;
@@ -168,20 +172,10 @@ public class OfferHandler {
             }
             setChatboxValue(suggestion.getQuantity());
         } else if (isSettingPrice()) {
-            long price = -1;
-            if (suggestion == null || currentItemId != suggestion.getItemId()
-                    || !Objects.equals(suggestion.offerType(), getOfferType())) {
-                if (offerManager.getViewedSlotItemId() != currentItemId) {
-                    return;
-                }
-                price = offerManager.getViewedSlotItemPrice();
-            } else {
-                price = suggestion.getPrice();
-            }
-
-            if (price == -1) return;
-
-            setChatboxValue(price);
+            String type = getOfferType();
+            long price = suggestion != null && currentItemId == suggestion.getItemId() && Objects.equals(suggestion.offerType(), type)
+                    ? suggestion.getPrice() : offerManager.getViewedSlotItemPrice(currentItemId, type);
+            if (price > 0) setChatboxValue(price);
         }
     }
 

@@ -308,13 +308,12 @@ public class HighlightController {
             return;
         }
 
-        if (s.offerDetailsCorrect(suggestion)) {
+        boolean offerTypeMatches = Objects.equals(s.offerType, suggestion.offerType());
+        boolean itemMatches = s.currentItemId == suggestion.getItemId();
+        if (s.offerDetailsCorrect && (!flashHighlight || (offerTypeMatches && itemMatches))) {
             highlightConfirm(blueHighlight);
             return;
         }
-
-        boolean offerTypeMatches = Objects.equals(s.offerType, suggestion.offerType());
-        boolean itemMatches = s.currentItemId == suggestion.getItemId();
 
         // Prioritise certain buy dump alert cases
         if (suggestion.isBuyDumpSuggestion()) {
@@ -335,11 +334,7 @@ public class HighlightController {
 
         // Custom item choice case
         if (isCustomChoiceItem(s, offerTypeMatches, itemMatches)) {
-            if (s.offerPrice != offerManager.getViewedSlotItemPrice()) {
-                highlightPrice(blueHighlight);
-            } else if (!config.disableLeftClickConfirm()) {
-                highlightConfirm(blueHighlight);
-            }
+            highlightPrice(blueHighlight);
             return;
         }
 
@@ -365,8 +360,7 @@ public class HighlightController {
 
     private boolean isCustomChoiceItem(GEOfferScreenSetupOfferState s, boolean offerTypeMatches, boolean itemMatches) {
         return s.currentItemId != -1 && ((!offerTypeMatches && s.offerType.equals("sell"))|| (!s.searchOpen && !itemMatches))
-                && s.currentItemId == offerManager.getViewedSlotItemId()
-                && offerManager.getViewedSlotItemPrice() > -1;
+                && offerManager.getViewedSlotItemPrice(s.currentItemId, s.offerType) > 0;
     }
 
     private void highlightItemInSearch(Suggestion suggestion, Supplier<Color> colorSupplier) {
