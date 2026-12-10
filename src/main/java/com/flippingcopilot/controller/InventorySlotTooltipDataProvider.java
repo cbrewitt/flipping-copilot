@@ -52,21 +52,21 @@ public class InventorySlotTooltipDataProvider {
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
-            lines.add("Quantity in Portfolio: " + NumberFormat.getIntegerInstance().format(itemData.getPortfolioQuantity()));
+            lines.add(greyLabel("Quantity in Portfolio") + NumberFormat.getIntegerInstance().format(itemData.getPortfolioQuantity()));
         }
         if (inPortfolio) {
-            lines.add("Time held: " + greyValue(UIUtilities.formatDurationMinutes(itemData.getHeldMinutes())));
-            lines.add("Avg buy price: " + greyValue(portfolioItem == null || portfolioItem.getAmount() <= 0
+            lines.add(greyLabel("Time held") + UIUtilities.formatDurationMinutes(itemData.getHeldMinutes()));
+            lines.add(greyLabel("Avg buy price") + (portfolioItem == null || portfolioItem.getAmount() <= 0
                     ? "Unknown"
                     : UIUtilities.formatProfit(portfolioItem.getUnitBuyPrice())));
         }
         Long totalValue = calculateValue(itemData);
-        lines.add("Total value: " + greyValue(totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
+        lines.add(greyLabel("Total value") + (totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
         if (inPortfolio) {
             Long unrealizedProfit = itemData.getUnrealizedUnitProfit() == null ? null : itemData.inventoryTooltipUnrealizedProfit();
-            lines.add("Unrealized Profit: " + (unrealizedProfit == null ? "Unknown" : UIUtilities.formatProfit(unrealizedProfit)));
+            lines.add(greyLabel("Unrealized Profit") + UIUtilities.colorTooltipValue(unrealizedProfit == null ? "Unknown" : UIUtilities.formatProfit(unrealizedProfit)));
             String unrealizedRoi = calculateUnrealizedRoi(itemData, portfolioItem);
-            lines.add("Unrealized ROI: " + (unrealizedRoi == null ? "Unknown" : unrealizedRoi));
+            lines.add(greyLabel("Unrealized ROI") + UIUtilities.colorTooltipValue(unrealizedRoi == null ? "Unknown" : unrealizedRoi));
         }
         return lines;
     }
@@ -102,8 +102,8 @@ public class InventorySlotTooltipDataProvider {
 
     private String formatQuantityLine(int inventoryQuantity, long bankQuantity, TooltipHoverSource source) {
         NumberFormat fmt = NumberFormat.getIntegerInstance();
-        String invPart = "Inventory: " + greyValue(fmt.format(Math.max(0, inventoryQuantity)));
-        String bankPart = "Bank: " + greyValue(fmt.format(Math.max(0L, bankQuantity)));
+        String invPart = greyLabel("Inventory") + fmt.format(Math.max(0, inventoryQuantity));
+        String bankPart = greyLabel("Bank") + fmt.format(Math.max(0L, bankQuantity));
 
         if (source == TooltipHoverSource.BANK) {
             if (inventoryQuantity <= 0) {
@@ -117,7 +117,7 @@ public class InventorySlotTooltipDataProvider {
         return invPart + ", " + bankPart;
     }
 
-    private static String greyValue(String value) {
-        return ColorUtil.wrapWithColorTag(value, ColorScheme.TEXT_COLOR);
+    private static String greyLabel(String label) {
+        return ColorUtil.wrapWithColorTag(label + ":", ColorScheme.TEXT_COLOR) + " ";
     }
 }
