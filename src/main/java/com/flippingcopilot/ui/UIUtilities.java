@@ -74,11 +74,7 @@ public class UIUtilities {
 
     public static String colorTooltipValue(String value) {
         if ("Unknown".equals(value)) return value;
-        return colorTooltipValue(value, value.startsWith("-"));
-    }
-
-    public static String colorTooltipValue(String value, boolean isLoss) {
-        String color = isLoss ? "<col=e65a5a>" : "<col=50dc78>";
+        String color = value.startsWith("-") ? "<col=e65a5a>" : "<col=50dc78>";
         return color + value + "</col>";
     }
 

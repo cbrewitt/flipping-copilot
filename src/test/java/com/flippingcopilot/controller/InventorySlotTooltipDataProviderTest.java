@@ -65,7 +65,7 @@ public class InventorySlotTooltipDataProviderTest {
         PortfolioItemCardData sell = decodeItem(true, 0, price, future);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(sell, null, source);
-            assertEquals("<col=f0cf7b>Sell:</col> <col=50dc78>3,000,123,456 gp</col>", lines.get(0));
+            assertEquals("<col=f0cf7b>Sell:</col> <col=c6c6c6>3,000,123,456 gp</col>", lines.get(0));
         }
         for (PortfolioItemCardData item : List.of(
                 decodeItem(true, 82, price, future),
@@ -85,15 +85,15 @@ public class InventorySlotTooltipDataProviderTest {
     }
 
     @Test
-    public void colorsSellPriceByProfitAfterTax() throws IOException {
+    public void sellPriceStaysGreyForLossAndBreakEven() throws IOException {
         Instant future = Instant.now().plusSeconds(3600);
         // Two items return 200 gp after tax, even though the listing price is 102 gp each.
         PortfolioItemCardData loss = decodeItem(true, 0, 102, future, 202);
         PortfolioItemCardData breakEven = decodeItem(true, 0, 102, future, 200);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
-            assertEquals("<col=f0cf7b>Sell:</col> <col=e65a5a>102 gp</col>",
+            assertEquals("<col=f0cf7b>Sell:</col> <col=c6c6c6>102 gp</col>",
                     tooltips.buildTooltipLines(loss, null, source).get(0));
-            assertEquals("<col=f0cf7b>Sell:</col> <col=50dc78>102 gp</col>",
+            assertEquals("<col=f0cf7b>Sell:</col> <col=c6c6c6>102 gp</col>",
                     tooltips.buildTooltipLines(breakEven, null, source).get(0));
         }
     }
