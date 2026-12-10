@@ -49,6 +49,9 @@ public class InventorySlotTooltipDataProvider {
             String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
             lines.add(ColorUtil.wrapWithColorTag("Hold:", UIUtilities.BUY_PRICE_COLOR) + " "
                     + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
+        } else if (inPortfolio && itemData.hasFreshSellPrice()) {
+            String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice());
+            lines.add(ColorUtil.wrapWithColorTag("Sell:", UIUtilities.SELL_PRICE_COLOR) + " " + price + " gp");
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {

@@ -5,6 +5,7 @@ import com.flippingcopilot.model.Suggestion;
 import com.flippingcopilot.model.TooltipHoverSource;
 import com.flippingcopilot.rs.OsrsLoginRS;
 import com.flippingcopilot.rs.PortfolioStateRS;
+import com.flippingcopilot.util.ProtoUtils;
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.CodedOutputStream;
 import net.runelite.client.ui.ColorScheme;
@@ -13,6 +14,7 @@ import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -53,6 +55,32 @@ public class InventorySlotTooltipDataProviderTest {
     }
 
     private PortfolioItemCardData decodeItem(boolean inPortfolio, Integer holdMinutes) throws IOException {
+        return decodeItem(inPortfolio, holdMinutes, 0, null);
+    }
+
+    @Test
+    public void showsExactSellPriceFirstForFreshPortfolioItemsWithoutAHold() throws IOException {
+        Instant future = Instant.now().plusSeconds(3600);
+        long price = 3_000_123_456L;
+        PortfolioItemCardData sell = decodeItem(true, 0, price, future);
+        for (TooltipHoverSource source : TooltipHoverSource.values()) {
+            List<String> lines = tooltips.buildTooltipLines(sell, null, source);
+            assertEquals("<col=f0cf7b>Sell:</col> 3,000,123,456 gp", lines.get(0));
+        }
+        for (PortfolioItemCardData item : List.of(
+                decodeItem(true, 82, price, future),
+                decodeItem(false, 0, price, future),
+                decodeItem(true, 0, price, Instant.EPOCH),
+                decodeItem(true, 0, price, null),
+                decodeItem(true, 0, 0, future),
+                decodeItem(true, null))) {
+            List<String> lines = tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY);
+            assertFalse(lines.stream().anyMatch(line -> line.contains("Sell:")));
+        }
+    }
+
+    private PortfolioItemCardData decodeItem(boolean inPortfolio, Integer holdMinutes, long sellPrice,
+                                             Instant validUntil) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(bytes);
         out.writeInt32(1, 561);
@@ -61,6 +89,12 @@ public class InventorySlotTooltipDataProviderTest {
         out.writeInt32(10, 12);
         if (holdMinutes != null) {
             out.writeInt32(19, holdMinutes);
+        }
+        if (sellPrice != 0) {
+            out.writeInt64(20, sellPrice);
+        }
+        if (validUntil != null) {
+            out.writeByteArray(21, ProtoUtils.encodeMessage(ts -> ts.writeInt64(1, validUntil.getEpochSecond())));
         }
         out.flush();
         Suggestion.PortfolioItem item = Suggestion.PortfolioItem.decodeProto(CodedInputStream.newInstance(bytes.toByteArray()));

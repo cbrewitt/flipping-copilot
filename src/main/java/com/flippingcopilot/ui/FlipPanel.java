@@ -47,13 +47,14 @@ public class FlipPanel extends JPanel {
         Color profitColor = UIUtilities.getProfitColor(flip.getProfit(), config);
         String profitColorHex = UIUtilities.colorHex(profitColor);
 
-        String tooltipText = String.format("<html>Profit: <font color='%s'>%s</font><br>ROI: <font color='%s'>%s</font><br>Avg buy price: <font color='%s'>%s</font><br>Avg sell price: <font color='#F0CF7B'>%s</font><br>Tax paid: <font color='#FFFFFF'>%s</font><br>Opened time: %s<br>%s: %s</html>",
+        String tooltipText = String.format("<html>Profit: <font color='%s'>%s</font><br>ROI: <font color='%s'>%s</font><br>Avg buy price: <font color='%s'>%s</font><br>Avg sell price: <font color='%s'>%s</font><br>Tax paid: <font color='#FFFFFF'>%s</font><br>Opened time: %s<br>%s: %s</html>",
                 profitColorHex,
                 UIUtilities.formatProfit(flip.getProfit()),
                 profitColorHex,
                 roiText,
                 UIUtilities.colorHex(UIUtilities.BUY_PRICE_COLOR),
                 UIUtilities.formatProfit(flip.getAvgBuyPrice()),
+                UIUtilities.colorHex(UIUtilities.SELL_PRICE_COLOR),
                 UIUtilities.formatProfit(flip.getAvgSellPrice()),
                 UIUtilities.formatProfit(flip.getTaxPaid()),
                 formatEpoch(flip.getOpenedTime()),

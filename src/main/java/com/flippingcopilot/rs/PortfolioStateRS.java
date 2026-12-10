@@ -80,6 +80,8 @@ public class PortfolioStateRS extends ReactiveStateImpl<PortfolioState> {
                     calculateUnrealizedUnitProfit(portfolioItem),
                     Math.max(0, portfolioItem.getHeldMinutes()),
                     portfolioItem.getPlannedHoldMinutes(),
+                    portfolioItem.getSellUnitPrice(),
+                    portfolioItem.getSellPriceValidUntil(),
                     portfolioQuantity
             );
             map.put(itemId, data);

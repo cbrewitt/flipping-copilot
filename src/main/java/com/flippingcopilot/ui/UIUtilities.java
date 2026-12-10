@@ -20,6 +20,7 @@ public class UIUtilities {
 
     public static final float BUTTON_HOVER_LUMINANCE = 0.65f;
     public static final Color BUY_PRICE_COLOR = new Color(0x32A0FA);
+    public static final Color SELL_PRICE_COLOR = new Color(0xF0CF7B);
     public static final Color OUTDATED_COLOR = new Color(250, 74, 75);
     public static final Color TOMATO = new Color(255,99,71);
 
