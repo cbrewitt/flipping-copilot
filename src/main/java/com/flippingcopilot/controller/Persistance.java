@@ -1,7 +1,6 @@
 package com.flippingcopilot.controller;
 
 import com.flippingcopilot.model.*;
-import com.google.common.io.CharStreams;
 import com.google.gson.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.util.Filepath;
@@ -44,8 +43,8 @@ public class Persistance {
     }
 
     public static String readString(Filepath file) throws IOException {
-        try (Reader reader = file.openReader()) {
-            return CharStreams.toString(reader);
+        try (InputStream in = file.openInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
