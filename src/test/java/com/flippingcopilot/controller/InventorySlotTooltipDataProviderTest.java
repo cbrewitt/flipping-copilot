@@ -65,7 +65,7 @@ public class InventorySlotTooltipDataProviderTest {
         PortfolioItemCardData sell = decodeItem(true, 0, price, future);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(sell, null, source);
-            assertEquals("<col=32a0fa>Sell:</col> " + ColorUtil.wrapWithColorTag("3,000,123,456 gp", ColorScheme.GRAND_EXCHANGE_ALCH),
+            assertEquals("<col=ff9040>Sell:</col> " + ColorUtil.wrapWithColorTag("3,000,123,456 gp", ColorScheme.GRAND_EXCHANGE_ALCH),
                     lines.get(0));
         }
         for (PortfolioItemCardData item : List.of(
@@ -91,7 +91,7 @@ public class InventorySlotTooltipDataProviderTest {
         // Two items return 200 gp after tax, even though the listing price is 102 gp each.
         PortfolioItemCardData loss = decodeItem(true, 0, 102, future, 202);
         PortfolioItemCardData breakEven = decodeItem(true, 0, 102, future, 200);
-        String expected = "<col=32a0fa>Sell:</col> " + ColorUtil.wrapWithColorTag("102 gp", ColorScheme.GRAND_EXCHANGE_ALCH);
+        String expected = "<col=ff9040>Sell:</col> " + ColorUtil.wrapWithColorTag("102 gp", ColorScheme.GRAND_EXCHANGE_ALCH);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             assertEquals(expected,
                     tooltips.buildTooltipLines(loss, null, source).get(0));

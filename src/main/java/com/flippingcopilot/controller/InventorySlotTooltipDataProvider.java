@@ -10,6 +10,7 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.ColorUtil;
 
 import javax.inject.*;
+import java.awt.Color;
 import java.text.NumberFormat;
 import java.util.*;
 
@@ -17,6 +18,8 @@ import java.util.*;
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class InventorySlotTooltipDataProvider {
+
+    private static final Color ITEM_NAME_COLOR = new Color(0xFF9040);
 
     private final ItemManager itemManager;
     private final SuggestionManager suggestionManager;
@@ -47,10 +50,10 @@ public class InventorySlotTooltipDataProvider {
 
         if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
             String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
-            lines.add(formatRecommendation("Hold:", duration));
+            lines.add(formatRecommendation("Hold:", UIUtilities.BUY_PRICE_COLOR, duration));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice()) + " gp";
-            lines.add(formatRecommendation("Sell:", price));
+            lines.add(formatRecommendation("Sell:", ITEM_NAME_COLOR, price));
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
@@ -119,8 +122,8 @@ public class InventorySlotTooltipDataProvider {
         return invPart + ", " + bankPart;
     }
 
-    private static String formatRecommendation(String label, String value) {
-        return ColorUtil.wrapWithColorTag(label, UIUtilities.BUY_PRICE_COLOR) + " "
+    private static String formatRecommendation(String label, Color labelColor, String value) {
+        return ColorUtil.wrapWithColorTag(label, labelColor) + " "
                 + ColorUtil.wrapWithColorTag(value, ColorScheme.GRAND_EXCHANGE_ALCH);
     }
 
