@@ -29,6 +29,9 @@ public class InventorySlotTooltipOverlay extends Overlay {
     private static final int BANK_INVENTORY_WIDGET_GROUP = 15;
     private static final int BANK_INVENTORY_WIDGET_CHILD = 3;
 
+    private static final String UNREALISED_PROFIT_PREFIX = "Unrealized Profit: ";
+    private static final String UNREALISED_ROI_PREFIX = "Unrealized ROI: ";
+
     private final Client client;
     private final InventorySlotTooltipDataProvider tooltipDataProvider;
     private final TooltipManager tooltipManager;
@@ -55,9 +58,9 @@ public class InventorySlotTooltipOverlay extends Overlay {
             return null;
         }
 
-        List<String> lines = tooltipData.getLines();
-        if (lines != null && !lines.isEmpty()) {
-            tooltipManager.add(new Tooltip(String.join("<br>", lines)));
+        String tooltipText = buildTooltipText(tooltipData.getLines());
+        if (tooltipText != null && !tooltipText.isEmpty()) {
+            tooltipManager.add(new Tooltip(tooltipText));
         }
         return null;
     }
@@ -122,6 +125,40 @@ public class InventorySlotTooltipOverlay extends Overlay {
         }
 
         return widgets;
+    }
+
+    private String buildTooltipText(List<String> lines) {
+        if (lines == null || lines.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) {
+                sb.append("<br>");
+            }
+            sb.append(formatTooltipLine(lines.get(i)));
+        }
+        return sb.toString();
+    }
+
+    private String formatTooltipLine(String line) {
+        for (String prefix : new String[]{UNREALISED_PROFIT_PREFIX, UNREALISED_ROI_PREFIX}) {
+            String formatted = formatSignedValueLine(line, prefix);
+            if (formatted != null) {
+                return formatted;
+            }
+        }
+
+        return line == null ? "" : line;
+    }
+
+    private String formatSignedValueLine(String line, String prefix) {
+        if (line == null || !line.startsWith(prefix)) {
+            return null;
+        }
+
+        return prefix + UIUtilities.colorTooltipValue(line.substring(prefix.length()));
     }
 
     @RequiredArgsConstructor

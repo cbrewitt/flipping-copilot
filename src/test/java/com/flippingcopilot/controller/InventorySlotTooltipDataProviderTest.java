@@ -35,13 +35,12 @@ public class InventorySlotTooltipDataProviderTest {
             List<String> lines = tooltips.buildTooltipLines(item, holding, source);
             assertEquals("<col=32a0fa>Hold:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
                     lines.get(0));
-            String inventory = "<col=c6c6c6>Inventory:</col> 1";
-            String bank = "<col=c6c6c6>Bank:</col> 1";
+            String inventory = "Inventory: <col=c6c6c6>1</col>";
+            String bank = "Bank: <col=c6c6c6>1</col>";
             assertEquals(source == TooltipHoverSource.BANK ? bank + ", " + inventory : inventory + ", " + bank, lines.get(1));
-            assertTrue(lines.contains("<col=c6c6c6>Time held:</col> 12m"));
-            assertTrue(lines.contains("<col=c6c6c6>Avg buy price:</col> 75 gp"));
-            assertTrue(lines.contains("<col=c6c6c6>Total value:</col> 200 gp"));
-            assertTrue(lines.contains("<col=c6c6c6>Unrealized Profit:</col> <col=50dc78>50 gp</col>"));
+            assertTrue(lines.contains("Time held: <col=c6c6c6>12m</col>"));
+            assertTrue(lines.contains("Avg buy price: <col=c6c6c6>75 gp</col>"));
+            assertTrue(lines.contains("Total value: <col=c6c6c6>200 gp</col>"));
         }
     }
 
@@ -59,7 +58,6 @@ public class InventorySlotTooltipDataProviderTest {
         out.writeInt32(1, 561);
         out.writeInt32(inPortfolio ? 7 : 15, 2);
         out.writeInt64(inPortfolio ? 8 : 16, 200);
-        out.writeInt64(inPortfolio ? 9 : 17, 150);
         out.writeInt32(10, 12);
         if (holdMinutes != null) {
             out.writeInt32(19, holdMinutes);
