@@ -54,16 +54,15 @@ public class InventorySlotTooltipDataProvider {
         if (itemData.isPartiallyInPortfolio()) {
             lines.add("Quantity in Portfolio: " + NumberFormat.getIntegerInstance().format(itemData.getPortfolioQuantity()));
         }
-        if (!inPortfolio) {
-            Long totalValue = calculateValue(itemData);
-            lines.add("Total value: " + (totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
-        } else {
-            lines.add("Time held: " + UIUtilities.formatDurationMinutes(itemData.getHeldMinutes()));
+        if (inPortfolio) {
+            lines.add("Time held: " + greyValue(UIUtilities.formatDurationMinutes(itemData.getHeldMinutes())));
             lines.add("Avg buy price: " + (portfolioItem == null || portfolioItem.getAmount() <= 0
                     ? "Unknown"
                     : UIUtilities.formatProfit(portfolioItem.getUnitBuyPrice())));
-            Long totalValue = calculateValue(itemData);
-            lines.add("Total value: " + (totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
+        }
+        Long totalValue = calculateValue(itemData);
+        lines.add("Total value: " + greyValue(totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
+        if (inPortfolio) {
             Long unrealizedProfit = itemData.getUnrealizedUnitProfit() == null ? null : itemData.inventoryTooltipUnrealizedProfit();
             lines.add("Unrealized Profit: " + (unrealizedProfit == null ? "Unknown" : UIUtilities.formatProfit(unrealizedProfit)));
             String unrealizedRoi = calculateUnrealizedRoi(itemData, portfolioItem);
@@ -103,7 +102,7 @@ public class InventorySlotTooltipDataProvider {
 
     private String formatQuantityLine(int inventoryQuantity, long bankQuantity, TooltipHoverSource source) {
         NumberFormat fmt = NumberFormat.getIntegerInstance();
-        String invPart = "Inventory: " + fmt.format(Math.max(0, inventoryQuantity));
+        String invPart = "Inventory: " + greyValue(fmt.format(Math.max(0, inventoryQuantity)));
         String bankPart = "Bank: " + fmt.format(Math.max(0L, bankQuantity));
 
         if (source == TooltipHoverSource.BANK) {
@@ -118,4 +117,7 @@ public class InventorySlotTooltipDataProvider {
         return invPart + ", " + bankPart;
     }
 
+    private static String greyValue(String value) {
+        return ColorUtil.wrapWithColorTag(value, ColorScheme.LIGHT_GRAY_COLOR);
+    }
 }
