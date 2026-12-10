@@ -103,7 +103,7 @@ public class InventorySlotTooltipDataProvider {
     private String formatQuantityLine(int inventoryQuantity, long bankQuantity, TooltipHoverSource source) {
         NumberFormat fmt = NumberFormat.getIntegerInstance();
         String invPart = "Inventory: " + greyValue(fmt.format(Math.max(0, inventoryQuantity)));
-        String bankPart = "Bank: " + fmt.format(Math.max(0L, bankQuantity));
+        String bankPart = "Bank: " + greyValue(fmt.format(Math.max(0L, bankQuantity)));
 
         if (source == TooltipHoverSource.BANK) {
             if (inventoryQuantity <= 0) {
