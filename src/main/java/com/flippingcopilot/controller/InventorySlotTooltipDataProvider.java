@@ -56,7 +56,7 @@ public class InventorySlotTooltipDataProvider {
         }
         if (inPortfolio) {
             lines.add("Time held: " + greyValue(UIUtilities.formatDurationMinutes(itemData.getHeldMinutes())));
-            lines.add("Avg buy price: " + (portfolioItem == null || portfolioItem.getAmount() <= 0
+            lines.add("Avg buy price: " + greyValue(portfolioItem == null || portfolioItem.getAmount() <= 0
                     ? "Unknown"
                     : UIUtilities.formatProfit(portfolioItem.getUnitBuyPrice())));
         }

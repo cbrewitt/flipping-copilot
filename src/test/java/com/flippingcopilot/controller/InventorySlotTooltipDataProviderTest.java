@@ -28,13 +28,17 @@ public class InventorySlotTooltipDataProviderTest {
     @Test
     public void showsRemainingHoldFirstWithSessionTimeColorInInventoryAndBank() throws IOException {
         PortfolioItemCardData item = decodeItem(true, 82);
+        Suggestion.PortfolioItem holding = new Suggestion.PortfolioItem();
+        holding.setPortfolioAmount(2);
+        holding.setPortfolioBuySpend(150);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
-            List<String> lines = tooltips.buildTooltipLines(item, null, source);
+            List<String> lines = tooltips.buildTooltipLines(item, holding, source);
             assertEquals("<col=32a0fa>Hold:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
                     lines.get(0));
             String inventory = "Inventory: " + ColorUtil.wrapWithColorTag("1", ColorScheme.LIGHT_GRAY_COLOR);
             assertEquals(source == TooltipHoverSource.BANK ? "Bank: 1, " + inventory : inventory + ", Bank: 1", lines.get(1));
             assertTrue(lines.contains("Time held: " + ColorUtil.wrapWithColorTag("12m", ColorScheme.LIGHT_GRAY_COLOR)));
+            assertTrue(lines.contains("Avg buy price: " + ColorUtil.wrapWithColorTag("75 gp", ColorScheme.LIGHT_GRAY_COLOR)));
             assertTrue(lines.contains("Total value: " + ColorUtil.wrapWithColorTag("200 gp", ColorScheme.LIGHT_GRAY_COLOR)));
         }
     }
