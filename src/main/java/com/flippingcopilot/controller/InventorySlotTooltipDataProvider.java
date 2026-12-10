@@ -118,6 +118,6 @@ public class InventorySlotTooltipDataProvider {
     }
 
     private static String greyValue(String value) {
-        return ColorUtil.wrapWithColorTag(value, ColorScheme.LIGHT_GRAY_COLOR);
+        return ColorUtil.wrapWithColorTag(value, ColorScheme.TEXT_COLOR);
     }
 }

@@ -35,12 +35,12 @@ public class InventorySlotTooltipDataProviderTest {
             List<String> lines = tooltips.buildTooltipLines(item, holding, source);
             assertEquals("<col=32a0fa>Hold:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
                     lines.get(0));
-            String inventory = "Inventory: " + ColorUtil.wrapWithColorTag("1", ColorScheme.LIGHT_GRAY_COLOR);
-            String bank = "Bank: " + ColorUtil.wrapWithColorTag("1", ColorScheme.LIGHT_GRAY_COLOR);
+            String inventory = "Inventory: <col=c6c6c6>1</col>";
+            String bank = "Bank: <col=c6c6c6>1</col>";
             assertEquals(source == TooltipHoverSource.BANK ? bank + ", " + inventory : inventory + ", " + bank, lines.get(1));
-            assertTrue(lines.contains("Time held: " + ColorUtil.wrapWithColorTag("12m", ColorScheme.LIGHT_GRAY_COLOR)));
-            assertTrue(lines.contains("Avg buy price: " + ColorUtil.wrapWithColorTag("75 gp", ColorScheme.LIGHT_GRAY_COLOR)));
-            assertTrue(lines.contains("Total value: " + ColorUtil.wrapWithColorTag("200 gp", ColorScheme.LIGHT_GRAY_COLOR)));
+            assertTrue(lines.contains("Time held: <col=c6c6c6>12m</col>"));
+            assertTrue(lines.contains("Avg buy price: <col=c6c6c6>75 gp</col>"));
+            assertTrue(lines.contains("Total value: <col=c6c6c6>200 gp</col>"));
         }
     }
 
