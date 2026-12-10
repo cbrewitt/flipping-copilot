@@ -23,6 +23,7 @@ public class UIUtilities {
     public static final Color SELL_PRICE_COLOR = new Color(0xF0CF7B);
     public static final Color OUTDATED_COLOR = new Color(250, 74, 75);
     public static final Color TOMATO = new Color(255,99,71);
+    private static final int MINUTES_PER_DAY = 24 * 60;
 
     private static final NumberFormat PRECISE_DECIMAL_FORMATTER = new DecimalFormat(
             "#,###.###",
@@ -83,7 +84,15 @@ public class UIUtilities {
     }
 
     public static String formatSuggestionDuration(double durationSeconds) {
-        int totalMinutes = (int) Math.round(durationSeconds / 60.0);
+        return formatSuggestionDuration(durationSeconds, false);
+    }
+
+    static String formatSuggestionDuration(double durationSeconds, boolean isHold) {
+        double minutes = durationSeconds / 60.0;
+        if (isHold && minutes > MINUTES_PER_DAY) {
+            return formatRoundedDays(minutes);
+        }
+        int totalMinutes = (int) Math.round(minutes);
         totalMinutes = Math.round(totalMinutes / 5.0f) * 5;
         totalMinutes = Math.max(totalMinutes, 5);
 
@@ -107,6 +116,14 @@ public class UIUtilities {
             return hours + "h " + remainingMinutes + "m";
         }
         return Math.max(1, remainingMinutes) + "m";
+    }
+
+    public static String formatHoldDurationMinutes(int minutes) {
+        return minutes > MINUTES_PER_DAY ? formatRoundedDays(minutes) : formatDurationMinutes(minutes);
+    }
+
+    private static String formatRoundedDays(double minutes) {
+        return Math.round(minutes / MINUTES_PER_DAY) + "d";
     }
 
     public static String truncateString(String string, int length) {
