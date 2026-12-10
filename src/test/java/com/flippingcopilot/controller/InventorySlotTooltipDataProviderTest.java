@@ -81,11 +81,31 @@ public class InventorySlotTooltipDataProviderTest {
 
     private PortfolioItemCardData decodeItem(boolean inPortfolio, Integer holdMinutes, long sellPrice,
                                              Instant validUntil) throws IOException {
+        return decodeItem(inPortfolio, holdMinutes, sellPrice, validUntil, 150);
+    }
+
+    @Test
+    public void colorsSellPriceByProfitAfterTax() throws IOException {
+        Instant future = Instant.now().plusSeconds(3600);
+        // Two items return 200 gp after tax, even though the listing price is 102 gp each.
+        PortfolioItemCardData loss = decodeItem(true, 0, 102, future, 202);
+        PortfolioItemCardData breakEven = decodeItem(true, 0, 102, future, 200);
+        for (TooltipHoverSource source : TooltipHoverSource.values()) {
+            assertEquals("<col=f0cf7b>Sell:</col> <col=e65a5a>102 gp</col>",
+                    tooltips.buildTooltipLines(loss, null, source).get(0));
+            assertEquals("<col=f0cf7b>Sell:</col> <col=50dc78>102 gp</col>",
+                    tooltips.buildTooltipLines(breakEven, null, source).get(0));
+        }
+    }
+
+    private PortfolioItemCardData decodeItem(boolean inPortfolio, Integer holdMinutes, long sellPrice,
+                                            Instant validUntil, long buySpend) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(bytes);
         out.writeInt32(1, 561);
         out.writeInt32(inPortfolio ? 7 : 15, 2);
         out.writeInt64(inPortfolio ? 8 : 16, 200);
+        out.writeInt64(inPortfolio ? 9 : 17, buySpend);
         out.writeInt32(10, 12);
         if (holdMinutes != null) {
             out.writeInt32(19, holdMinutes);
