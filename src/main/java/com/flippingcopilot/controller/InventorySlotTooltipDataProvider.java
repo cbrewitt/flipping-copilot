@@ -6,8 +6,10 @@ import com.flippingcopilot.ui.UIUtilities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.util.ColorUtil;
 
 import javax.inject.*;
+import java.awt.Color;
 import java.text.NumberFormat;
 import java.util.*;
 
@@ -43,6 +45,10 @@ public class InventorySlotTooltipDataProvider {
 
         List<String> lines = new ArrayList<>(5);
 
+        if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
+            String hold = "Hold for " + UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
+            lines.add(ColorUtil.wrapWithColorTag(hold, Color.YELLOW));
+        }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
             lines.add("Quantity in Portfolio: " + NumberFormat.getIntegerInstance().format(itemData.getPortfolioQuantity()));
@@ -52,9 +58,6 @@ public class InventorySlotTooltipDataProvider {
             lines.add("Total value: " + (totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
         } else {
             lines.add("Time held: " + UIUtilities.formatDurationMinutes(itemData.getHeldMinutes()));
-            if (itemData.getPlannedHoldMinutes() > 0) {
-                lines.add("Hold for " + UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes()));
-            }
             lines.add("Avg buy price: " + (portfolioItem == null || portfolioItem.getAmount() <= 0
                     ? "Unknown"
                     : UIUtilities.formatProfit(portfolioItem.getUnitBuyPrice())));

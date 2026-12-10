@@ -24,13 +24,12 @@ public class InventorySlotTooltipDataProviderTest {
     private final InventorySlotTooltipDataProvider tooltips = new InventorySlotTooltipDataProvider(null, null, items, portfolio);
 
     @Test
-    public void showsRemainingHoldAlongsideElapsedTimeInInventoryAndBank() throws IOException {
+    public void showsRemainingHoldFirstInYellowInInventoryAndBank() throws IOException {
         PortfolioItemCardData item = decodeItem(true, 82);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(item, null, source);
-            int elapsed = lines.indexOf("Time held: 12m");
-            assertTrue(elapsed >= 0);
-            assertEquals("Hold for 1h 22m", lines.get(elapsed + 1));
+            assertEquals("<col=ffff00>Hold for 1h 22m</col>", lines.get(0));
+            assertTrue(lines.contains("Time held: 12m"));
         }
     }
 
@@ -38,7 +37,7 @@ public class InventorySlotTooltipDataProviderTest {
     public void omitsHoldForOlderPayloadsClearedRecommendationsAndOutsideHoldings() throws IOException {
         for (PortfolioItemCardData item : List.of(decodeItem(true, null), decodeItem(true, 0), decodeItem(false, 82))) {
             List<String> lines = tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY);
-            assertFalse(lines.stream().anyMatch(line -> line.startsWith("Hold for ")));
+            assertFalse(lines.stream().anyMatch(line -> line.contains("Hold for ")));
         }
     }
 
