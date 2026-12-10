@@ -47,11 +47,10 @@ public class InventorySlotTooltipDataProvider {
 
         if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
             String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
-            lines.add(ColorUtil.wrapWithColorTag("Hold:", UIUtilities.BUY_PRICE_COLOR) + " "
-                    + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
+            lines.add(formatRecommendation("Hold:", duration));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice()) + " gp";
-            lines.add(ColorUtil.wrapWithColorTag("Sell:", UIUtilities.SELL_PRICE_COLOR) + " " + price);
+            lines.add(formatRecommendation("Sell:", price));
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
@@ -118,6 +117,11 @@ public class InventorySlotTooltipDataProvider {
             return invPart;
         }
         return invPart + ", " + bankPart;
+    }
+
+    private static String formatRecommendation(String label, String value) {
+        return ColorUtil.wrapWithColorTag(label, UIUtilities.BUY_PRICE_COLOR) + " "
+                + ColorUtil.wrapWithColorTag(value, ColorScheme.GRAND_EXCHANGE_ALCH);
     }
 
     private static String greyValue(String value) {
