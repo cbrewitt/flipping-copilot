@@ -60,6 +60,7 @@ public class Suggestion {
         public long ghostSellValue;
         public long ghostBuySpend;
         public int ghostHeldMinutes;
+        public int plannedHoldMinutes;
 
         public int getAmount() {
             return portfolioAmount + personalAmount;
@@ -146,6 +147,9 @@ public class Suggestion {
                         break;
                     case 18:
                         item.ghostHeldMinutes = input.readInt32();
+                        break;
+                    case 19:
+                        item.plannedHoldMinutes = input.readInt32();
                         break;
                     default:
                         // Skips deprecated legacy aggregates (2-6).

@@ -38,7 +38,7 @@ public class InventorySlotTooltipDataProvider {
         return new InventorySlotTooltipData(itemData.getItemId(), quantity, itemName, lines);
     }
 
-    private List<String> buildTooltipLines(PortfolioItemCardData itemData, Suggestion.PortfolioItem portfolioItem, TooltipHoverSource source) {
+    List<String> buildTooltipLines(PortfolioItemCardData itemData, Suggestion.PortfolioItem portfolioItem, TooltipHoverSource source) {
         boolean inPortfolio = itemData.isInPortfolio();
 
         List<String> lines = new ArrayList<>(5);
@@ -52,6 +52,9 @@ public class InventorySlotTooltipDataProvider {
             lines.add("Total value: " + (totalValue == null ? "Unknown" : UIUtilities.formatProfit(totalValue)));
         } else {
             lines.add("Time held: " + UIUtilities.formatDurationMinutes(itemData.getHeldMinutes()));
+            if (itemData.getPlannedHoldMinutes() > 0) {
+                lines.add("Hold for " + UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes()));
+            }
             lines.add("Avg buy price: " + (portfolioItem == null || portfolioItem.getAmount() <= 0
                     ? "Unknown"
                     : UIUtilities.formatProfit(portfolioItem.getUnitBuyPrice())));

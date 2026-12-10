@@ -14,6 +14,7 @@ public class PortfolioItemCardData {
     long unitBuyPrice;
     Long unrealizedUnitProfit;
     int heldMinutes;
+    int plannedHoldMinutes;
     int portfolioQuantity; // quantity with portfolio_id 0 (COFLIP_PORTFOLIO) or 1 (PERSONAL_PORTFOLIO)
 
     public boolean isInPortfolio() {
