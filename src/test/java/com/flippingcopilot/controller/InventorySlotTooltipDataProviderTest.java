@@ -7,6 +7,8 @@ import com.flippingcopilot.rs.OsrsLoginRS;
 import com.flippingcopilot.rs.PortfolioStateRS;
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.CodedOutputStream;
+import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.util.ColorUtil;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -24,11 +26,12 @@ public class InventorySlotTooltipDataProviderTest {
     private final InventorySlotTooltipDataProvider tooltips = new InventorySlotTooltipDataProvider(null, null, items, portfolio);
 
     @Test
-    public void showsRemainingHoldFirstInYellowInInventoryAndBank() throws IOException {
+    public void showsRemainingHoldFirstWithSessionTimeColorInInventoryAndBank() throws IOException {
         PortfolioItemCardData item = decodeItem(true, 82);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(item, null, source);
-            assertEquals("<col=ffff00>Hold for 1h 22m</col>", lines.get(0));
+            assertEquals("<col=ffffff>Hold for:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
+                    lines.get(0));
             assertTrue(lines.contains("Time held: 12m"));
         }
     }
@@ -37,7 +40,7 @@ public class InventorySlotTooltipDataProviderTest {
     public void omitsHoldForOlderPayloadsClearedRecommendationsAndOutsideHoldings() throws IOException {
         for (PortfolioItemCardData item : List.of(decodeItem(true, null), decodeItem(true, 0), decodeItem(false, 82))) {
             List<String> lines = tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY);
-            assertFalse(lines.stream().anyMatch(line -> line.contains("Hold for ")));
+            assertFalse(lines.stream().anyMatch(line -> line.contains("Hold for:")));
         }
     }
 

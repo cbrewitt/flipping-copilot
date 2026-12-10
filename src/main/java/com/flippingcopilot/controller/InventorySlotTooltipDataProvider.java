@@ -6,6 +6,7 @@ import com.flippingcopilot.ui.UIUtilities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.ColorUtil;
 
 import javax.inject.*;
@@ -46,8 +47,9 @@ public class InventorySlotTooltipDataProvider {
         List<String> lines = new ArrayList<>(5);
 
         if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
-            String hold = "Hold for " + UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
-            lines.add(ColorUtil.wrapWithColorTag(hold, Color.YELLOW));
+            String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
+            lines.add(ColorUtil.wrapWithColorTag("Hold for:", Color.WHITE) + " "
+                    + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
