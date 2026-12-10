@@ -30,7 +30,7 @@ public class InventorySlotTooltipDataProviderTest {
         PortfolioItemCardData item = decodeItem(true, 82);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(item, null, source);
-            assertEquals("<col=ffffff>Hold for:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
+            assertEquals("<col=32a0fa>Hold:</col> " + ColorUtil.wrapWithColorTag("1h 22m", ColorScheme.GRAND_EXCHANGE_ALCH),
                     lines.get(0));
             assertTrue(lines.contains("Time held: 12m"));
         }
@@ -40,7 +40,7 @@ public class InventorySlotTooltipDataProviderTest {
     public void omitsHoldForOlderPayloadsClearedRecommendationsAndOutsideHoldings() throws IOException {
         for (PortfolioItemCardData item : List.of(decodeItem(true, null), decodeItem(true, 0), decodeItem(false, 82))) {
             List<String> lines = tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY);
-            assertFalse(lines.stream().anyMatch(line -> line.contains("Hold for:")));
+            assertFalse(lines.stream().anyMatch(line -> line.contains("Hold:")));
         }
     }
 

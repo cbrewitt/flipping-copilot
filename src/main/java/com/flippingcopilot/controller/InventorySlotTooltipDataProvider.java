@@ -10,7 +10,6 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.ColorUtil;
 
 import javax.inject.*;
-import java.awt.Color;
 import java.text.NumberFormat;
 import java.util.*;
 
@@ -48,7 +47,7 @@ public class InventorySlotTooltipDataProvider {
 
         if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
             String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
-            lines.add(ColorUtil.wrapWithColorTag("Hold for:", Color.WHITE) + " "
+            lines.add(ColorUtil.wrapWithColorTag("Hold:", UIUtilities.BUY_PRICE_COLOR) + " "
                     + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
