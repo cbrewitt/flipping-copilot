@@ -69,15 +69,6 @@ public class UIUtilitiesTest {
     }
 
     @Test
-    public void holdSuggestionRoundsLongDurationsBeforeFiveMinuteRounding() {
-        assertEquals("35min", UIUtilities.formatSuggestionDuration(33 * 60, true));
-        assertEquals("1d", UIUtilities.formatSuggestionDuration(24 * 3600, true));
-        assertEquals("1d", UIUtilities.formatSuggestionDuration(36 * 3600 - 1, true));
-        assertEquals("2d", UIUtilities.formatSuggestionDuration(36 * 3600, true));
-        assertEquals("3d", UIUtilities.formatSuggestionDuration(60 * 3600, true));
-    }
-
-    @Test
     public void formatSuggestionDuration_showsDaysAndHours_whenAtLeastOneDay() {
         String result = UIUtilities.formatSuggestionDuration((26 * 60 + 29) * 60);
         assertEquals("1d 2h", result);

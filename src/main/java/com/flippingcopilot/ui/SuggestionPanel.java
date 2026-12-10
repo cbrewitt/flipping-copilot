@@ -336,7 +336,7 @@ public class SuggestionPanel extends JPanel {
         String additionalInfo = additionalInfoMessage;
         String tooltip = null;
         if (suggestion.isBuySuggestion()) {
-            additionalInfo = formatExpectedProfitAndDuration(suggestion) + additionalInfoMessage;
+            additionalInfo = formatExpectedProfitAndDuration(suggestion.getExpectedProfit(), suggestion.getExpectedDuration()) + additionalInfoMessage;
             tooltip = formatSuggestionTooltip(suggestion, suggestion.getExpectedProfit());
         } else if (suggestion.isSellSuggestion()) {
             String text = "";
@@ -557,14 +557,12 @@ public class SuggestionPanel extends JPanel {
         return text;
     }
 
-    private String formatExpectedProfitAndDuration(Suggestion suggestion) {
-        Double expectedProfit = suggestion.getExpectedProfit();
-        Double expectedDuration = suggestion.getExpectedDuration();
+    private String formatExpectedProfitAndDuration(Double expectedProfit, Double expectedDuration) {
         if (expectedProfit == null || expectedDuration == null) {
             return "";
         }
         String formattedProfit = formatProfit(expectedProfit);
-        String formattedDuration = formatSuggestionDuration(expectedDuration, suggestion.isHold());
+        String formattedDuration = formatSuggestionDuration(expectedDuration);
         return boldColor(formattedProfit, config.profitAmountColor()) + " profit in <b>" + formattedDuration + "</b>";
     }
 

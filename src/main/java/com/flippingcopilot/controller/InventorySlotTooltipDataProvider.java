@@ -48,9 +48,8 @@ public class InventorySlotTooltipDataProvider {
 
         List<String> lines = new ArrayList<>(5);
 
-        int holdMinutes = itemData.getPlannedHoldMinutes();
-        if (inPortfolio && holdMinutes > 0) {
-            String duration = UIUtilities.formatHoldDurationMinutes(holdMinutes);
+        if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
+            String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
             lines.add(formatRecommendation("Hold:", UIUtilities.BUY_PRICE_COLOR, duration));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice()) + " gp";
