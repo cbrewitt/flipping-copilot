@@ -51,7 +51,7 @@ public class InventorySlotTooltipDataProvider {
                     + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice()) + " gp";
-            lines.add(ColorUtil.wrapWithColorTag("Sell:", UIUtilities.SELL_PRICE_COLOR) + " " + greyValue(price));
+            lines.add(ColorUtil.wrapWithColorTag("Sell:", UIUtilities.SELL_PRICE_COLOR) + " " + price);
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
