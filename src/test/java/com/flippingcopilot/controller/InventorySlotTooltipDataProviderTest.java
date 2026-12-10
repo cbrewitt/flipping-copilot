@@ -47,6 +47,21 @@ public class InventorySlotTooltipDataProviderTest {
     }
 
     @Test
+    public void roundsHoldTimesOverOneDayToTheNearestDay() throws IOException {
+        Map<Integer, String> durations = Map.of(
+                24 * 60 - 1, "23h 59m",
+                24 * 60, "1d",
+                36 * 60 - 1, "1d",
+                36 * 60, "2d",
+                60 * 60, "3d");
+        for (Map.Entry<Integer, String> duration : durations.entrySet()) {
+            PortfolioItemCardData item = decodeItem(true, duration.getKey());
+            String expected = "<col=32a0fa>Hold:</col> " + ColorUtil.wrapWithColorTag(duration.getValue(), ColorScheme.GRAND_EXCHANGE_ALCH);
+            assertEquals(expected, tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY).get(0));
+        }
+    }
+
+    @Test
     public void omitsHoldForOlderPayloadsClearedRecommendationsAndOutsideHoldings() throws IOException {
         for (PortfolioItemCardData item : List.of(decodeItem(true, null), decodeItem(true, 0), decodeItem(false, 82))) {
             List<String> lines = tooltips.buildTooltipLines(item, null, TooltipHoverSource.INVENTORY);

@@ -20,6 +20,7 @@ import java.util.*;
 public class InventorySlotTooltipDataProvider {
 
     private static final Color ITEM_NAME_COLOR = new Color(0xFF9040);
+    private static final int MINUTES_PER_DAY = 24 * 60;
 
     private final ItemManager itemManager;
     private final SuggestionManager suggestionManager;
@@ -48,8 +49,11 @@ public class InventorySlotTooltipDataProvider {
 
         List<String> lines = new ArrayList<>(5);
 
-        if (inPortfolio && itemData.getPlannedHoldMinutes() > 0) {
-            String duration = UIUtilities.formatDurationMinutes(itemData.getPlannedHoldMinutes());
+        int holdMinutes = itemData.getPlannedHoldMinutes();
+        if (inPortfolio && holdMinutes > 0) {
+            String duration = holdMinutes > MINUTES_PER_DAY
+                    ? Math.round((double) holdMinutes / MINUTES_PER_DAY) + "d"
+                    : UIUtilities.formatDurationMinutes(holdMinutes);
             lines.add(formatRecommendation("Hold:", UIUtilities.BUY_PRICE_COLOR, duration));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice()) + " gp";
