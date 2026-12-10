@@ -46,6 +46,9 @@ public class PortfolioItemCardDataTest {
                 178,
                 2L,
                 2,
+                0,
+                0L,
+                null,
                 portfolioQuantity
         );
     }

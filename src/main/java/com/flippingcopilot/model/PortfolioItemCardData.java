@@ -2,6 +2,8 @@ package com.flippingcopilot.model;
 
 import lombok.Value;
 
+import java.time.Instant;
+
 @Value
 public class PortfolioItemCardData {
     int itemId;
@@ -14,10 +16,17 @@ public class PortfolioItemCardData {
     long unitBuyPrice;
     Long unrealizedUnitProfit;
     int heldMinutes;
+    int plannedHoldMinutes;
+    long sellUnitPrice;
+    Instant sellPriceValidUntil;
     int portfolioQuantity; // quantity with portfolio_id 0 (COFLIP_PORTFOLIO) or 1 (PERSONAL_PORTFOLIO)
 
     public boolean isInPortfolio() {
         return portfolioQuantity > 0;
+    }
+
+    public boolean hasFreshSellPrice() {
+        return sellUnitPrice > 0 && sellPriceValidUntil != null && sellPriceValidUntil.isAfter(Instant.now());
     }
 
     public int getPortfolioBankQuantity() {

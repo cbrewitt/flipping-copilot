@@ -19,6 +19,8 @@ public class UIUtilities {
     public static final String internetIcon = "/internet.png";
 
     public static final float BUTTON_HOVER_LUMINANCE = 0.65f;
+    public static final Color BUY_PRICE_COLOR = new Color(0x32A0FA);
+    public static final Color SELL_PRICE_COLOR = new Color(0xF0CF7B);
     public static final Color OUTDATED_COLOR = new Color(250, 74, 75);
     public static final Color TOMATO = new Color(255,99,71);
 
@@ -70,7 +72,7 @@ public class UIUtilities {
         return quantityToRSDecimalStack(profit, true) + " gp";
     }
 
-    static String colorTooltipValue(String value) {
+    public static String colorTooltipValue(String value) {
         if ("Unknown".equals(value)) return value;
         String color = value.startsWith("-") ? "<col=e65a5a>" : "<col=50dc78>";
         return color + value + "</col>";
