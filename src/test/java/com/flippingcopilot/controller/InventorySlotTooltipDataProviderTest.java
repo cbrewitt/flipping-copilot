@@ -65,7 +65,7 @@ public class InventorySlotTooltipDataProviderTest {
         PortfolioItemCardData sell = decodeItem(true, 0, price, future);
         for (TooltipHoverSource source : TooltipHoverSource.values()) {
             List<String> lines = tooltips.buildTooltipLines(sell, null, source);
-            assertEquals("<col=f0cf7b>Sell: 3,000,123,456 gp</col>", lines.get(0));
+            assertEquals("<col=f0cf7b>Sell:</col> <col=ffff00>3,000,123,456</col> gp", lines.get(0));
         }
         for (PortfolioItemCardData item : List.of(
                 decodeItem(true, 82, price, future),

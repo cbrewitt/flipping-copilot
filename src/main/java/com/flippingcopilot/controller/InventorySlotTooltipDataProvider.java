@@ -10,6 +10,7 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.ColorUtil;
 
 import javax.inject.*;
+import java.awt.Color;
 import java.text.NumberFormat;
 import java.util.*;
 
@@ -51,7 +52,8 @@ public class InventorySlotTooltipDataProvider {
                     + ColorUtil.wrapWithColorTag(duration, ColorScheme.GRAND_EXCHANGE_ALCH));
         } else if (inPortfolio && itemData.hasFreshSellPrice()) {
             String price = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(itemData.getSellUnitPrice());
-            lines.add(ColorUtil.wrapWithColorTag("Sell: " + price + " gp", UIUtilities.SELL_PRICE_COLOR));
+            lines.add(ColorUtil.wrapWithColorTag("Sell:", UIUtilities.SELL_PRICE_COLOR) + " "
+                    + ColorUtil.wrapWithColorTag(price, Color.YELLOW) + " gp");
         }
         lines.add(formatQuantityLine(itemData.getRuneliteInventoryQuantity(), itemData.getSuggestionBankQuantity(), source));
         if (itemData.isPartiallyInPortfolio()) {
