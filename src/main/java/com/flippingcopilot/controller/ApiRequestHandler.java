@@ -276,13 +276,14 @@ public class ApiRequestHandler {
         invokeCurrent(response.request(), () -> graphDataConsumer.accept(finalD));
     }
 
-    public void sendTransactionsAsync(List<Transaction> transactions, String displayName, Market market, BiConsumer<Integer, List<FlipV2>> onSuccess, Consumer<HttpResponseException> onFailure) {
+    public void sendTransactionsAsync(List<Transaction> transactions, long accountHash, String displayName, Market market, BiConsumer<Integer, List<FlipV2>> onSuccess, Consumer<HttpResponseException> onFailure) {
         log.debug("sending {} transactions for display name {}", transactions.size(), displayName);
         byte[] body = ProtoUtils.encodeMessage(out -> {
             for (Transaction transaction : transactions) {
                 ProtoUtils.writeDelimitedMessageField(out, 1, transaction.encodeProto());
             }
             out.writeString(2, displayName);
+            ProtoUtils.writeAccountHash(out, 3, accountHash);
         });
         Integer userId = copilotLoginRS.get().getUserId();
         String jwtToken = copilotLoginRS.get().getJwtToken();
@@ -332,13 +333,14 @@ public class ApiRequestHandler {
         });
     }
 
-    public void asyncGetItemPriceWithGraphData(int itemId, String displayName, Consumer<ItemPrice> consumer, boolean includeGraphData) {
+    public void asyncGetItemPriceWithGraphData(int itemId, long accountHash, String displayName, Consumer<ItemPrice> consumer, boolean includeGraphData) {
         byte[] body = ProtoUtils.encodeMessage(out -> {
             out.writeInt32(1, itemId);
             out.writeString(2, displayName);
             out.writeBool(3, preferencesManager.isF2pOnlyMode());
             out.writeDouble(4, preferencesManager.getTimeframe());
             out.writeBool(5, includeGraphData);
+            ProtoUtils.writeAccountHash(out, 6, accountHash);
         });
         log.debug("requesting price graph data for item {}", itemId);
         String jwtToken = copilotLoginRS.get().getJwtToken();
@@ -485,9 +487,9 @@ public class ApiRequestHandler {
                 });
     }
 
-    public void asyncLoadTransactionsData(String displayName, Consumer<byte[]> onSuccess, Consumer<String> onFailure) {
+    public void asyncLoadTransactionsData(long accountHash, String displayName, Consumer<byte[]> onSuccess, Consumer<String> onFailure) {
         String jwtToken = copilotLoginRS.get().getJwtToken();
-        AccountClientTransactionsRequest body = new AccountClientTransactionsRequest(0, 0, displayName);
+        AccountClientTransactionsRequest body = new AccountClientTransactionsRequest(0, 0, displayName, accountHash);
 
         Request request = post(marketAuthed(jwtToken, "/v2/profit-tracking/account-client-transactions", markets.get()), body.encodeProto());
 
@@ -497,9 +499,12 @@ public class ApiRequestHandler {
     }
 
     // the response is a long-lived stream of length-prefixed DumpAlert frames, so it is handed to the caller open
-    public Call asyncConsumeDumpAlerts(String displayName, Market market, Consumer<Response> onSuccess, Consumer<HttpResponseException> onFailure) {
+    public Call asyncConsumeDumpAlerts(long accountHash, String displayName, Market market, Consumer<Response> onSuccess, Consumer<HttpResponseException> onFailure) {
         String jwtToken = copilotLoginRS.get().getJwtToken();
-        byte[] body = ProtoUtils.encodeMessage(out -> out.writeString(1, displayName));
+        byte[] body = ProtoUtils.encodeMessage(out -> {
+            out.writeString(1, displayName);
+            ProtoUtils.writeAccountHash(out, 2, accountHash);
+        });
         Request request = post(authed(jwtToken, market.path("/v2/dump-alerts")), body);
 
         Call call = client.newBuilder()

@@ -144,7 +144,7 @@ public class CopilotLoginController {
         if(displayName != null) {
             flipManager.current().setIntervalAccount(null);
             flipManager.current().setIntervalStartTime(sessionManager.getCachedSessionData().startTime);
-            transactionManager.scheduleSyncIn(0, displayName);
+            transactionManager.scheduleSyncIn(0, osrsLoginManager.getAccountHash(), displayName);
         }
         flipManager.setCopilotUserId(loginResponse.getUserId());
         loadCopilotAccounts(0);

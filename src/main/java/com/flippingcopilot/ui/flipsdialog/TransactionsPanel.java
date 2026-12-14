@@ -222,6 +222,7 @@ public class TransactionsPanel extends JPanel {
         errorLabel.setVisible(false);
         int expectedMarket = marketVersion;
         apiRequestHandler.asyncLoadTransactionsData(
+                osrsLoginManager.getAccountHash(),
                 displayName,
                 transactionsData -> SwingUtilities.invokeLater(() -> {
                     if (marketVersion != expectedMarket) return;

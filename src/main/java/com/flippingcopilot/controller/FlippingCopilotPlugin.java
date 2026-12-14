@@ -383,7 +383,7 @@ public class FlippingCopilotPlugin extends Plugin {
 					statsPanel.refresh(true, copilotLoginRS.get().isLoggedIn()  && osrsLoginManager.isValidLoginState());
 					mainPanel.refresh();
 					if(copilotLoginRS.get().isLoggedIn()) {
-						transactionManager.scheduleSyncIn(0, name);
+						transactionManager.scheduleSyncIn(0, osrsLoginManager.getAccountHash(), name);
 					}
 					return true;
 				});

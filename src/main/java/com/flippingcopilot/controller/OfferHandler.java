@@ -102,7 +102,7 @@ public class OfferHandler {
             };
 
 
-            apiRequestHandler.asyncGetItemPriceWithGraphData(currentItemId, osrsLoginManager.getPlayerDisplayName(), itemPriceConsumer, false);
+            apiRequestHandler.asyncGetItemPriceWithGraphData(currentItemId, osrsLoginManager.getAccountHash(), osrsLoginManager.getPlayerDisplayName(), itemPriceConsumer, false);
 
         } else {
             offerManager.setViewedSlotItemPrice(-1);

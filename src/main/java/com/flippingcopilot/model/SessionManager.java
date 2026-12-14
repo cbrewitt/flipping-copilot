@@ -25,13 +25,22 @@ public class SessionManager {
     private final Gson gson;
 
     private final Map<String, SessionData> cachedSessionData =  new HashMap<>();
-    private final Map<String, Filepath> displayNameToFile = new HashMap<>();
+    private final Map<String, Filepath> keyToFile = new HashMap<>();
 
     private Instant lastSessionUpdateTime;
 
     private String sessionKey() {
         String name = osrsLoginManager.getPlayerDisplayName();
-        return name == null ? null : osrsLoginManager.getMarket().storageKey(name);
+        long accountHash = osrsLoginManager.getAccountHash();
+        if (name == null || accountHash == -1) {
+            return null;
+        }
+        Market market = osrsLoginManager.getMarket();
+        String key = "acc_" + market.filePrefix + accountHash;
+        // The display name is only needed to find a file stored by an older version.
+        keyToFile.computeIfAbsent(key, k -> Persistance.migrateLegacyFile(
+                sessionFile(Persistance.hashDisplayName(market.storageKey(name))), sessionFile(k)));
+        return key;
     }
 
     public synchronized SessionData getCachedSessionData() {
@@ -40,40 +49,40 @@ public class SessionManager {
     }
 
     public synchronized void resetSession() {
-        String displayName = sessionKey();
-        SessionData sd = getSessionData(displayName);
+        String key = sessionKey();
+        SessionData sd = getSessionData(key);
         sd.startTime = (int) Instant.now().getEpochSecond();
         sd.averageCash = 0;
         sd.durationMillis = 0;
-        saveAsync(displayName);
+        saveAsync(key);
     }
 
     public synchronized boolean updateSessionStats(boolean currentlyFlipping, long cashStack) {
-        String displayName = sessionKey();
-        if (!currentlyFlipping || displayName == null) {
+        String key = sessionKey();
+        if (!currentlyFlipping || key == null) {
             lastSessionUpdateTime = null;
             return false;
         } else if (lastSessionUpdateTime == null) {
             lastSessionUpdateTime = Instant.now();
             return false;
         } else {
-            SessionData sd = getSessionData(displayName);
+            SessionData sd = getSessionData(key);
             Instant now = Instant.now();
             long duration = Duration.between(lastSessionUpdateTime, now).toMillis();
             long newAverageCashStack = (cashStack * duration + sd.durationMillis * sd.averageCash) / (sd.durationMillis + duration);
             sd.durationMillis = sd.durationMillis + duration;
             lastSessionUpdateTime = now;
             sd.averageCash = newAverageCashStack;
-            saveAsync(displayName);
+            saveAsync(key);
             return true;
         }
     }
 
-    private void saveAsync(String displayName) {
+    private void saveAsync(String key) {
         executorService.submit(() -> {
-            Filepath file = getFile(displayName);
+            Filepath file = getFile(key);
             synchronized (file) {
-                SessionData data = cachedSessionData.computeIfAbsent(displayName, this::load);
+                SessionData data = cachedSessionData.computeIfAbsent(key, this::load);
                 try (BufferedWriter writer = file.openBufferedWriter()) {
                     String json = gson.toJson(data);
                     writer.write(json);
@@ -85,8 +94,8 @@ public class SessionManager {
         });
     }
 
-     private SessionData load(String displayName) {
-        Filepath file = getFile(displayName);
+     private SessionData load(String key) {
+        Filepath file = getFile(key);
         if (!file.exists()) {
             return new SessionData((int) Instant.now().getEpochSecond(), 0 ,0);
         }
@@ -101,13 +110,16 @@ public class SessionManager {
         return new SessionData((int) Instant.now().getEpochSecond(), 0 ,0);
     }
 
-    private Filepath getFile(String displayName) {
-        return displayNameToFile.computeIfAbsent(displayName,
-                (k) -> persistance.getDirectory().joinSegment(String.format(SESSION_DATA_FILE_TEMPLATE, Persistance.hashDisplayName(displayName))));
+    private Filepath getFile(String key) {
+        return keyToFile.computeIfAbsent(key, this::sessionFile);
     }
 
-    private SessionData getSessionData(String displayName) {
-         return cachedSessionData.computeIfAbsent(displayName, this::load);
+    private Filepath sessionFile(String name) {
+        return persistance.getDirectory().joinSegment(String.format(SESSION_DATA_FILE_TEMPLATE, name));
+    }
+
+    private SessionData getSessionData(String key) {
+         return cachedSessionData.computeIfAbsent(key, this::load);
     }
 
     public synchronized void reset() {

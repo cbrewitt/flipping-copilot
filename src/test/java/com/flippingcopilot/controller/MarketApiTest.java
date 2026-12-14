@@ -59,7 +59,7 @@ public class MarketApiTest {
         login.set(OsrsLoginState.builder().loggedIn(true).market(Market.HC).build());
         login.set(login.get().toBuilder().market(Market.OSRS).build());
         CountDownLatch completed = new CountDownLatch(2);
-        api.sendTransactionsAsync(Collections.emptyList(), "Player", Market.HC, (id, flips) -> completed.countDown(), e -> fail(e.getMessage()));
+        api.sendTransactionsAsync(Collections.emptyList(), 1L, "Player", Market.HC, (id, flips) -> completed.countDown(), e -> fail(e.getMessage()));
         assertEquals("/v2/osrs-hc/profit-tracking/client-transactions", paths.poll(5, TimeUnit.SECONDS));
         login.set(login.get().toBuilder().market(Market.HC).build());
         api.asyncDeleteAccount(42, completed::countDown, () -> fail("delete failed"));
@@ -70,13 +70,13 @@ public class MarketApiTest {
     @Test public void pendingTransactionsPersistSeparatelyAndSurviveReload() {
         Transaction regular = new Transaction(); regular.setId(UUID.randomUUID());
         Transaction hc = new Transaction(); hc.setId(UUID.randomUUID());
-        persistence.storeUnAckedTransactions(Collections.singletonList(regular), "Player", Market.OSRS);
-        persistence.storeUnAckedTransactions(Collections.singletonList(hc), "Player", Market.HC);
-        assertEquals(regular.getId(), persistence.loadUnAckedTransactions("Player", Market.OSRS).get(0).getId());
-        assertEquals(hc.getId(), persistence.loadUnAckedTransactions("Player", Market.HC).get(0).getId());
-        persistence.storeUnAckedTransactions(Collections.emptyList(), "Player", Market.HC);
-        assertTrue(persistence.loadUnAckedTransactions("Player", Market.HC).isEmpty());
-        assertEquals(1, persistence.loadUnAckedTransactions("Player", Market.OSRS).size());
+        persistence.storeUnAckedTransactions(Collections.singletonList(regular), 1L, Market.OSRS);
+        persistence.storeUnAckedTransactions(Collections.singletonList(hc), 1L, Market.HC);
+        assertEquals(regular.getId(), persistence.loadUnAckedTransactions(1L, "Player", Market.OSRS).get(0).getId());
+        assertEquals(hc.getId(), persistence.loadUnAckedTransactions(1L, "Player", Market.HC).get(0).getId());
+        persistence.storeUnAckedTransactions(Collections.emptyList(), 1L, Market.HC);
+        assertTrue(persistence.loadUnAckedTransactions(1L, "Player", Market.HC).isEmpty());
+        assertEquals(1, persistence.loadUnAckedTransactions(1L, "Player", Market.OSRS).size());
     }
 
     @Test public void accountDiscoveryUsesHistoryMarketNotCurrentGame() throws Exception {

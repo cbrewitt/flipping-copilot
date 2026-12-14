@@ -175,7 +175,7 @@ public class PriceGraphPanel extends JPanel {
                 }
             });
         };
-        apiRequestHandler.asyncGetItemPriceWithGraphData(itemId, displayName, consumer, true);
+        apiRequestHandler.asyncGetItemPriceWithGraphData(itemId, osrsLoginManager.getAccountHash(), displayName, consumer, true);
     }
 
     public void setLoadingCard() {
