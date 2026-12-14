@@ -25,6 +25,7 @@ public class AccountStatus {
     private boolean atGe;
     private int skipSuggestion = -1;
     private String displayName;
+    private long accountHash = -1;
     private Boolean suggestionsPaused;
     private boolean sellOnlyMode = false;
     private boolean buyAndHold = true;
@@ -251,6 +252,7 @@ public class AccountStatus {
             out.writeBool(36, sellFromBank);
             out.writeBool(37, geOpen);
             out.writeBool(38, atGe);
+            ProtoUtils.writeAccountHash(out, 39, accountHash);
             ProtoUtils.writePacked(out, 31, syncExcluded, CodedOutputStream::writeInt32NoTag);
             out.writeBool(32, allowedSync);
             ProtoUtils.writeMap(

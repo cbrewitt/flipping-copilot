@@ -4,6 +4,7 @@ package com.flippingcopilot.controller;
 import com.flippingcopilot.model.*;
 import com.flippingcopilot.rs.*;
 import com.google.inject.Singleton;
+import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.callback.ClientThread;
 import okhttp3.*;
@@ -28,7 +29,14 @@ public class DumpsStreamController {
     private final SuggestionController suggestionController;
     private final AtomicLong generation = new AtomicLong();
     private final AtomicReference<Call> activeCall = new AtomicReference<>();
-    private final ReactiveState<String> subscribedDisplayName;
+    private final ReactiveState<Subscription> subscription;
+
+    @Value
+    private static class Subscription {
+        Market market;
+        long accountHash;
+        String displayName;
+    }
 
     @Inject
     public DumpsStreamController(ClientThread clientThread,
@@ -42,7 +50,7 @@ public class DumpsStreamController {
         this.executor = executor;
         this.apiRequestHandler = apiRequestHandler;
         this.suggestionController = suggestionController;
-        this.subscribedDisplayName = ReactiveStateUtil.derive(
+        this.subscription = ReactiveStateUtil.derive(
                 copilotLoginRS,
                 osrsLoginRS,
                 accountSuggestionPreferencesRS,
@@ -56,10 +64,10 @@ public class DumpsStreamController {
                             || !Boolean.TRUE.equals(isGrandExchangeOpen)) {
                         return null;
                     }
-                    return loginState.market.id + ":" + loginState.displayName;
+                    return new Subscription(loginState.market, loginState.accountHash == null ? -1 : loginState.accountHash, loginState.displayName);
                 });
-        subscribedDisplayName.registerListener(name -> {
-            if (name != null) {
+        subscription.registerListener(s -> {
+            if (s != null) {
                 consumeDumps();
             } else {
                 ensureUnsubscribed();
@@ -76,13 +84,10 @@ public class DumpsStreamController {
     }
 
     private void consumeDumps() {
-        String subscription = subscribedDisplayName.get();
-        if (subscription == null) return;
+        Subscription s = subscription.get();
+        if (s == null) return;
         long expected = generation.incrementAndGet();
-        int separator = subscription.indexOf(':');
-        Market market = subscription.startsWith(Market.HC.id + ":") ? Market.HC : Market.OSRS;
-        String displayName = subscription.substring(separator + 1);
-        Call call = apiRequestHandler.asyncConsumeDumpAlerts(displayName, market,
+        Call call = apiRequestHandler.asyncConsumeDumpAlerts(s.accountHash, s.displayName, s.market,
                 response -> {
                     if (generation.get() == expected) consumeDumpStream(response, expected);
                     else response.close();
@@ -114,8 +119,7 @@ public class DumpsStreamController {
                 handleDumpMessage(source.readByteArray(length), expected);
             }
         } catch (IOException e) {
-            String displayName = subscribedDisplayName.get();
-            if (displayName != null && generation.get() == expected) {
+            if (subscription.get() != null && generation.get() == expected) {
                 log.warn("dump alerts stream error", e);
                 reconnect(expected);
             } else {

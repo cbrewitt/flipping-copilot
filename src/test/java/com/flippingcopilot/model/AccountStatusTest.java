@@ -97,6 +97,27 @@ public class AccountStatusTest {
         assertEquals(Boolean.FALSE, readBool(status, 38));
     }
 
+    @Test
+    public void sendsAccountHashOnlyWhenLoggedIn() throws IOException {
+        AccountStatus status = new AccountStatus();
+        status.setUncollected(Collections.emptyMap());
+        assertNull(readSFixed64(status, 39));
+        status.setAccountHash(-6148914691236517206L);
+        assertEquals(Long.valueOf(-6148914691236517206L), readSFixed64(status, 39));
+    }
+
+    private static Long readSFixed64(AccountStatus status, int field) throws IOException {
+        CodedInputStream input = CodedInputStream.newInstance(status.encodeProto(false));
+        for (int tag = input.readTag(); tag != 0; tag = input.readTag()) {
+            if (WireFormat.getTagFieldNumber(tag) == field) {
+                assertEquals(WireFormat.WIRETYPE_FIXED64, WireFormat.getTagWireType(tag));
+                return input.readSFixed64();
+            }
+            input.skipField(tag);
+        }
+        return null;
+    }
+
     private static Boolean readBool(AccountStatus status, int field) throws IOException {
         CodedInputStream input = CodedInputStream.newInstance(status.encodeProto(false));
         for (int tag = input.readTag(); tag != 0; tag = input.readTag()) {

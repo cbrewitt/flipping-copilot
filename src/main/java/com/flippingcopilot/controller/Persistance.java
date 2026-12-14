@@ -48,9 +48,10 @@ public class Persistance {
         }
     }
 
-    public List<Transaction> loadUnAckedTransactions(String displayName, Market market) {
+    public List<Transaction> loadUnAckedTransactions(long accountHash, String displayName, Market market) {
         List<Transaction> transactions = new ArrayList<>();
-        Filepath file = directory.joinSegment(market.filePrefix + String.format(UN_ACKED_TRANSACTIONS_FILE_TEMPLATE, hashDisplayName(displayName)));
+        Filepath legacy = directory.joinSegment(market.filePrefix + String.format(UN_ACKED_TRANSACTIONS_FILE_TEMPLATE, hashDisplayName(displayName)));
+        Filepath file = migrateLegacyFile(legacy, unAckedTransactionsFile(accountHash, market));
         if (!file.exists()) {
             log.info("no existing un acked transactions file for {}", displayName);
             return new ArrayList<>();
@@ -88,8 +89,8 @@ public class Persistance {
         return transactions;
     }
 
-    public void storeUnAckedTransactions(List<Transaction> transactions, String displayName, Market market) {
-        Filepath unackedTransactionsFile = directory.joinSegment(market.filePrefix + String.format(UN_ACKED_TRANSACTIONS_FILE_TEMPLATE, hashDisplayName(displayName)));
+    public void storeUnAckedTransactions(List<Transaction> transactions, long accountHash, Market market) {
+        Filepath unackedTransactionsFile = unAckedTransactionsFile(accountHash, market);
         try (BufferedWriter w = unackedTransactionsFile.openBufferedWriter()) {
             for (Transaction transaction : transactions) {
                 String json = gson.toJson(transaction);
@@ -98,6 +99,27 @@ public class Persistance {
             }
         } catch (IOException e) {
             log.warn("error storing un acked transactions to file {}", unackedTransactionsFile, e);
+        }
+    }
+
+    private Filepath unAckedTransactionsFile(long accountHash, Market market) {
+        return directory.joinSegment(String.format(UN_ACKED_TRANSACTIONS_FILE_TEMPLATE, "acc_" + market.filePrefix + accountHash));
+    }
+
+    /**
+     * Account files used to be named after a hash of the display name and are now named after the account hash.
+     * Moves the old file to the new name the first time the account is seen, and returns the file to read.
+     */
+    public static Filepath migrateLegacyFile(Filepath legacy, Filepath file) {
+        if (file.exists() || !legacy.exists()) {
+            return file;
+        }
+        try {
+            legacy.moveTo(file);
+            return file;
+        } catch (IOException e) {
+            log.warn("error moving {} to {}", legacy, file, e);
+            return legacy;
         }
     }
 

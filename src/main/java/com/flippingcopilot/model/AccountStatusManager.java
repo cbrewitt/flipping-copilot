@@ -54,6 +54,7 @@ public class AccountStatusManager {
         status.setInventory(inventory);
         status.setUncollected(u);
         status.setDisplayName(osrsLoginManager.getPlayerDisplayName());
+        status.setAccountHash(accountHash);
         status.setSkipSuggestion(skipSuggestion);
         status.setSellOnlyMode(suggestionPreferencesManager.isSellOnlyMode());
         status.setSellFromBank(suggestionPreferencesManager.isSellFromBank());
@@ -73,7 +74,7 @@ public class AccountStatusManager {
         status.setBankAvailable(bankStateRS.get().isLoaded());
         status.setBankInventory(bankStateRS.get().getItems());
         status.setBagInventory(extractBagInventory());
-        status.setSyncExcluded(computeSyncExcludedItems(status.getDisplayName(), u));
+        status.setSyncExcluded(computeSyncExcludedItems(accountHash, status.getDisplayName(), u));
         status.setAllowedSync(client.getTickCount() > heldItemSyncStateRS.get().getDelayUntilTick());
 
         Map<Integer, Long> inLimboItems = geUncollected.getLastClearedUncollected();
@@ -119,7 +120,7 @@ public class AccountStatusManager {
         return bagInventory == null ? new HashMap<>() : bagInventory;
     }
 
-    private List<Integer> computeSyncExcludedItems(String displayName, Map<Integer, Long> uncollectedItems) {
+    private List<Integer> computeSyncExcludedItems(long accountHash, String displayName, Map<Integer, Long> uncollectedItems) {
         Set<Integer> excluded = new LinkedHashSet<>(portfolioController.getActiveGrandExchangeItemIdsForSync());
 
         if (uncollectedItems != null) {
@@ -127,7 +128,7 @@ public class AccountStatusManager {
         }
 
         if (displayName != null && !displayName.isEmpty()) {
-            List<Transaction> unAckedTransactions = transactionManager.getUnAckedTransactions(displayName);
+            List<Transaction> unAckedTransactions = transactionManager.getUnAckedTransactions(accountHash, displayName);
             if (unAckedTransactions != null) {
                 for (Transaction transaction : unAckedTransactions) {
                     if (transaction != null && transaction.getItemId() > 0) {

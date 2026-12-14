@@ -67,6 +67,13 @@ public final class ProtoUtils {
         return b.array();
     }
 
+    // The client reports -1 while no account is logged in, which is sent as no hash at all.
+    public static void writeAccountHash(CodedOutputStream out, int fieldNumber, long accountHash) throws IOException {
+        if (accountHash != -1) {
+            out.writeSFixed64(fieldNumber, accountHash);
+        }
+    }
+
     public static byte[] encodeMessage(MessageWriter messageWriter) {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(baos);
