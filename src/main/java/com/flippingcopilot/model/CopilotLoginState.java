@@ -47,6 +47,26 @@ public class CopilotLoginState {
         return accountIdToDisplayName.getOrDefault(accountId, "Unknown");
     }
 
+    /**
+     * Returns the state with the account listed for the market under the display name, or this state if it
+     * already is. The server keeps an account when its character changes display name, so a known account
+     * can arrive with a new one.
+     */
+    public CopilotLoginState withAccount(Integer accountId, String displayName, Market market) {
+        boolean listed = historyAccounts.getOrDefault(market, Collections.emptySet()).contains(accountId);
+        if (listed && Objects.equals(displayName, accountIdToDisplayName.get(accountId))) {
+            return this;
+        }
+        CopilotLoginState updated = copy();
+        updated.historyAccounts.computeIfAbsent(market, m -> new HashSet<>()).add(accountId);
+        String previous = updated.accountIdToDisplayName.put(accountId, displayName);
+        if (previous != null && !previous.equals(displayName)) {
+            updated.displayNameToAccountId.remove(previous, accountId);
+        }
+        updated.displayNameToAccountId.put(displayName, accountId);
+        return updated;
+    }
+
     public CopilotLoginState copy() {
         CopilotLoginState copy = new CopilotLoginState();
         copy.loginResponse = loginResponse;

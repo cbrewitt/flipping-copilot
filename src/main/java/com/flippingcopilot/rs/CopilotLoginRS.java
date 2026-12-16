@@ -95,15 +95,6 @@ public class CopilotLoginRS extends ReactiveStateImpl<CopilotLoginState> {
     }
 
     public synchronized void addAccountIfMissing(Integer accountId, String displayName, int copilotUserId, Market market) {
-        update((s) -> {
-            if (s.getUserId() == copilotUserId && !s.historyAccounts.getOrDefault(market, Collections.emptySet()).contains(accountId)) {
-                CopilotLoginState updated = s.copy();
-                updated.historyAccounts.computeIfAbsent(market, m -> new HashSet<>()).add(accountId);
-                updated.displayNameToAccountId.put(displayName, accountId);
-                updated.accountIdToDisplayName.put(accountId, displayName);
-                return updated;
-            }
-            return s;
-        });
+        update((s) -> s.getUserId() == copilotUserId ? s.withAccount(accountId, displayName, market) : s);
     }
 }
