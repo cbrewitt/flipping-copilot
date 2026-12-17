@@ -22,6 +22,12 @@ public class Transaction {
     private long price;
     private int quantity;
     private int boxId;
+    // Cumulative offer progress at the GE event. Zero total means a legacy
+    // queued transaction or a sale without an offer (the GE item sink).
+    private int amountTotal;
+    private int amountTraded;
+    private boolean active;
+    private boolean newOffer;
     private long amountSpent;
     private Instant timestamp;
     private boolean copilotPriceUsed;
@@ -48,6 +54,13 @@ public class Transaction {
             out.writeBool(10, wasCopilotSuggestion);
             out.writeInt64(11, price);
             out.writeInt64(12, amountSpent);
+            if (amountTotal > 0) {
+                out.writeInt32(13, boxId);
+                out.writeInt64(14, amountTotal);
+                out.writeInt64(15, amountTraded);
+                out.writeBool(16, active);
+                out.writeBool(17, newOffer);
+            }
         });
     }
 

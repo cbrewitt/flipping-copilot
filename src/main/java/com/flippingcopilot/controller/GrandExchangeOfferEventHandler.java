@@ -14,8 +14,6 @@ import net.runelite.api.events.GrandExchangeOfferChanged;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.ui.overlay.OverlayManager;
 
-import static com.flippingcopilot.model.OsrsLoginManager.GE_LOGIN_BURST_WINDOW;
-
 @Slf4j
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -147,7 +145,7 @@ public class GrandExchangeOfferEventHandler {
             log.warn("offer on slot {} is inconsistent with previous saved offer", slot);
         }
 
-        Transaction t = inferTransaction(slot, o, prev, consistent);
+        Transaction t = inferTransaction(slot, o, prev, consistent, osrsLoginManager.hasJustLoggedIn());
         if(t != null) {
             queueTransaction(t);
             processTransactions();
@@ -237,8 +235,7 @@ public class GrandExchangeOfferEventHandler {
         }
     }
 
-    public Transaction inferTransaction(int slot, SavedOffer offer, SavedOffer prev, boolean consistent) {
-        boolean login = client.getTickCount() <= osrsLoginManager.getLastLoginTick() + GE_LOGIN_BURST_WINDOW;
+    static Transaction inferTransaction(int slot, SavedOffer offer, SavedOffer prev, boolean consistent, boolean login) {
         boolean isNewOffer = isNewOffer(prev, offer);
         int quantityDiff = isNewOffer ? offer.getQuantitySold() : offer.getQuantitySold() - prev.getQuantitySold();
         long amountSpentDiff = isNewOffer ? offer.getSpent() : offer.getSpent() - prev.getSpent();
@@ -250,6 +247,10 @@ public class GrandExchangeOfferEventHandler {
             t.setPrice(offer.getPrice());
             t.setQuantity(quantityDiff);
             t.setBoxId(slot);
+            t.setAmountTotal(offer.getTotalQuantity());
+            t.setAmountTraded(offer.getQuantitySold());
+            t.setActive(offer.getState() == GrandExchangeOfferState.BUYING || offer.getState() == GrandExchangeOfferState.SELLING);
+            t.setNewOffer(isNewOffer);
             t.setAmountSpent(amountSpentDiff);
             t.setTimestamp(Instant.now());
             t.setCopilotPriceUsed(offer.isCopilotPriceUsed());
@@ -277,7 +278,7 @@ public class GrandExchangeOfferEventHandler {
                 || prev.getTotalQuantity() == updated.getTotalQuantity();
     }
 
-    private boolean isNewOffer(SavedOffer prev, SavedOffer updated) {
+    private static boolean isNewOffer(SavedOffer prev, SavedOffer updated) {
         if (prev == null) {
             return true;
         }
