@@ -504,6 +504,7 @@ public class ApiRequestHandler {
         byte[] body = ProtoUtils.encodeMessage(out -> {
             out.writeString(1, displayName);
             ProtoUtils.writeAccountHash(out, 2, accountHash);
+            out.writeInt32(3, AccountStatus.CLIENT_VERSION);
         });
         Request request = post(authed(jwtToken, market.path("/v2/dump-alerts")), body);
 

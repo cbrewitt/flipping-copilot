@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.widgets.*;
 import net.runelite.client.config.Keybind;
+import net.runelite.client.util.Text;
 
 import java.util.Objects;
 
@@ -101,7 +102,7 @@ public class OfferEditor {
 
     private void showPrice(long price, String warning) {
         text.setText(setActionText("Copilot price: " + String.format("%,d", price) + " gp")
-                + (warning == null ? "" : ". " + warning));
+                + (warning == null ? "" : ". " + Text.escapeJagex(warning)));
         text.setAction(0, "Set price");
         setHoverListeners(text);
         text.setOnOpListener((JavaScriptCallback) ev ->
@@ -125,7 +126,7 @@ public class OfferEditor {
     }
 
     private void setErrorText(String message) {
-        text.setText(message);
+        text.setText(Text.escapeJagex(message));
         text.setTextColor(MOUSE_OFF_ERROR_TEXT_COLOR);
         text.revalidate();
     }

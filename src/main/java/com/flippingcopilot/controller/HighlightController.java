@@ -371,8 +371,9 @@ public class HighlightController {
         if (searchResults == null) {
             return;
         }
+        String itemName = "<col=ff9040>" + Text.escapeJagex(String.valueOf(suggestion.getName())) + "</col>";
         for (Widget widget : searchResults.getDynamicChildren()) {
-            if (widget.getName().equals("<col=ff9040>" + suggestion.getName() + "</col>")) {
+            if (widget.getName().equals(itemName)) {
                 add(widget, colorSupplier);
                 return;
             }

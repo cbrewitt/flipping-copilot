@@ -4,6 +4,7 @@ import com.flippingcopilot.controller.*;
 import com.flippingcopilot.config.FlippingCopilotConfig;
 import com.flippingcopilot.manager.PriceGraphConfigManager;
 import com.flippingcopilot.model.*;
+import com.flippingcopilot.ui.UIUtilities;
 import com.flippingcopilot.ui.graph.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
@@ -87,7 +88,7 @@ public class VisualizeFlipPanel extends JPanel {
     }
 
     private void showErrorCard(String errorMessage) {
-        errorLabel.setText("<html><center>" + errorMessage + "</center></html>");
+        errorLabel.setText("<html><center>" + UIUtilities.escapeHtml(errorMessage) + "</center></html>");
         contentCardLayout.show(this, Cards.ERROR_CARD.name());
     }
 

@@ -14,7 +14,7 @@ import java.util.*;
 @Data
 public class AccountStatus {
 
-    private final int version = 101;
+    public static final int CLIENT_VERSION = 102;
 
     private StatusOfferList offers;
     private Inventory inventory;
@@ -186,7 +186,7 @@ public class AccountStatus {
 
     public synchronized byte[] encodeProto(boolean sendGraphData) {
         return ProtoUtils.encodeMessage(out -> {
-            out.writeInt32(8, version);
+            out.writeInt32(8, CLIENT_VERSION);
             if (displayName != null && !displayName.isEmpty()) {
                 out.writeString(1, displayName);
             }

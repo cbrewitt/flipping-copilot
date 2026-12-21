@@ -5,7 +5,6 @@ import com.flippingcopilot.controller.*;
 import com.flippingcopilot.model.*;
 import com.flippingcopilot.ui.flipsdialog.FlipsDialogController;
 import com.flippingcopilot.util.ProfitCalculator;
-import joptsimple.internal.Strings;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -67,8 +66,7 @@ public class SuggestionPanel extends JPanel {
     private volatile boolean collectItemsSuggested;
     private final AtomicLong refreshGeneration = new AtomicLong();
     private static final String HIGHLIGHTED_COLOR = "yellow";
-
-    private String serverMessage = "";
+    private static final String MANAGE_LINK = "<a href='#' style='text-decoration:underline'>manage</a>";
 
     private enum DisplayMode {
         MESSAGE, LOADING, SUGGESTION, EMPTY
@@ -85,11 +83,6 @@ public class SuggestionPanel extends JPanel {
         AsyncBufferedImage image;
         boolean showButtons;
     }
-
-    public void setServerMessage(String serverMessage) {
-        this.serverMessage = serverMessage == null ? "" : serverMessage;
-    }
-
 
     @Inject
     public SuggestionPanel(FlippingCopilotConfig config,
@@ -150,6 +143,7 @@ public class SuggestionPanel extends JPanel {
         suggestionIcon.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         suggestionText.setHorizontalAlignment(SwingConstants.CENTER);
+        suggestionText.addMouseListener(new ManageClickListener());
         suggestionText.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 3));
         suggestionMainPanel.add(suggestionTextContainer);
 
@@ -258,7 +252,7 @@ public class SuggestionPanel extends JPanel {
         String itemName = s.getName() != null ? s.getName() : "this item";
         int choice = JOptionPane.showConfirmDialog(
                 blockButton,
-                "Do you want to block " + itemName + "?",
+                plainLabel("Do you want to block " + itemName + "?"),
                 "Confirm Block",
                 JOptionPane.YES_NO_OPTION
         );
@@ -286,13 +280,32 @@ public class SuggestionPanel extends JPanel {
         suggestionText.setToolTipText(tooltip);
     }
 
-    private static String quantityNameAndPrice(Suggestion suggestion, NumberFormat formatter) {
+    static String quantityNameAndPrice(Suggestion suggestion, NumberFormat formatter) {
         return " <FONT COLOR=" + HIGHLIGHTED_COLOR + ">" + formatter.format(suggestion.getQuantity()) + "</FONT><br>" +
-                "<FONT COLOR=white>" + suggestion.getName() + "</FONT><br>" +
+                "<FONT COLOR=white>" + escapeHtml(suggestion.getName()) + "</FONT><br>" +
                 "for <FONT COLOR=" + HIGHLIGHTED_COLOR + ">" + formatter.format(suggestion.getPrice()) + "</FONT> gp<br>";
     }
 
-    private DisplaySnapshot buildSuggestionSnapshot(Suggestion suggestion, AccountStatus accountStatus) {
+    static String formatSuggestionMessage(Suggestion suggestion) {
+        String text = escapeHtml(suggestion.getMessage());
+        if (text.isEmpty()) {
+            return "";
+        }
+        if (suggestion.isMessageBold()) {
+            text = "<b>" + text + "</b>";
+        }
+        if (suggestion.getMessageColor() != null) {
+            text = String.format(Locale.ROOT, "<font color='#%06X'>%s</font>", suggestion.getMessageColor(), text);
+        }
+        return text;
+    }
+
+    static String formatSuggestionError(String error) {
+        // Only the account-limit marker can produce a link. Its target is always local.
+        return "Error: " + escapeHtml(error).replace("&lt;manage&gt;", MANAGE_LINK);
+    }
+
+    private DisplaySnapshot buildSuggestionSnapshot(Suggestion suggestion, AccountStatus accountStatus, String message) {
         NumberFormat formatter = NumberFormat.getNumberInstance();
         String suggestionString = "<html><center>";
         AsyncBufferedImage image = null;
@@ -305,7 +318,7 @@ public class SuggestionPanel extends JPanel {
                 suggestionString += "Wait <br>";
                 break;
             case ABORT:
-                suggestionString += "Abort offer for<br><FONT COLOR=white>" + suggestion.getName() + "<br></FONT>";
+                suggestionString += "Abort offer for<br><FONT COLOR=white>" + escapeHtml(suggestion.getName()) + "<br></FONT>";
                 image = itemManager.getImage(suggestion.getItemId());
                 break;
             case BUY:
@@ -319,7 +332,7 @@ public class SuggestionPanel extends JPanel {
                 if (suggestion.isModifySuggestion()) {
                     suggestionString += "Modify " + action +
                             "<br>" +
-                            "<FONT COLOR=white>" + suggestion.getName() + "</FONT><br>" +
+                            "<FONT COLOR=white>" + escapeHtml(suggestion.getName()) + "</FONT><br>" +
                             "to <FONT COLOR=" + HIGHLIGHTED_COLOR + ">" + formatter.format(suggestion.getPrice()) + "</FONT> gp<br>";
                 } else {
                     suggestionString += (accountStatus.shouldSellFromBank(suggestion) ? "Sell from bank" : suggestion.isSellSuggestion() ? "Sell" : "Buy") + quantityNameAndPrice(suggestion, formatter);
@@ -330,7 +343,7 @@ public class SuggestionPanel extends JPanel {
                 suggestionString += "Error processing suggestion<br>";
         }
         }
-        String additionalInfoMessage = Strings.isNullOrEmpty(suggestion.getMessage()) ? "" : "<br>" + suggestion.getMessage();
+        String additionalInfoMessage = message.isEmpty() ? "" : "<br>" + message;
 
         suggestionString += "</center></html>";
         String additionalInfo = additionalInfoMessage;
@@ -350,7 +363,6 @@ public class SuggestionPanel extends JPanel {
         return DisplaySnapshot.builder()
                 .mode(DisplayMode.SUGGESTION)
                 .text(suggestionString)
-                .serverMessage(suggestion.getMessage())
                 .additionalInfo(additionalInfo)
                 .tooltip(tooltip)
                 .image(image)
@@ -358,37 +370,15 @@ public class SuggestionPanel extends JPanel {
                 .build();
     }
 
-    public void setMessage(String message) {
+    private void setMessage(String message, String serverMessage) {
         additionalInfoText.setVisible(false);
         clearSuggestionTooltips();
         collectItemsSuggested = "Collect items".equals(message);
         setButtonsVisible(false);
 
-        // Check if message contains "<manage>"
-        String displayMessage = message;
-        if (message != null && message.contains("<manage>")) {
-            // Replace <manage> with a styled link
-            displayMessage = message.replace("<manage>",
-                    "<a href='#' style='text-decoration:underline'>manage</a>");
-
-            // Add mouse listener if not already present
-            boolean hasListener = false;
-            for (MouseListener listener : suggestionText.getMouseListeners()) {
-                if (listener instanceof ManageClickListener) {
-                    hasListener = true;
-                    break;
-                }
-            }
-
-            if (!hasListener) {
-                suggestionText.addMouseListener(new ManageClickListener());
-                // Make the label show a hand cursor when hovering over it
-                suggestionText.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            }
-        } else {
-            suggestionText.setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
-        }
-        suggestionText.setText("<html><center>" + displayMessage + "<br>" + serverMessage + "</center></html>");
+        suggestionText.setCursor(message.contains(MANAGE_LINK)
+                ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+        suggestionText.setText("<html><center>" + message + "<br>" + serverMessage + "</center></html>");
         suggestionText.setMaximumSize(new Dimension(suggestionText.getPreferredSize().width, Integer.MAX_VALUE));
         suggestionTextContainer.revalidate();
         suggestionTextContainer.repaint();
@@ -398,7 +388,7 @@ public class SuggestionPanel extends JPanel {
         @Override
         public void mouseClicked(MouseEvent e) {
             String text = suggestionText.getText();
-            if (text.contains("manage")) {
+            if (text.contains(MANAGE_LINK)) {
                 premiumInstanceController.loadAndOpenPremiumInstanceDialog();
             }
         }
@@ -410,8 +400,8 @@ public class SuggestionPanel extends JPanel {
 
     public void showLoading() {
         collectItemsSuggested = false;
+        suggestionText.setCursor(Cursor.getDefaultCursor());
         suggestionTextContainer.setVisible(false);
-        setServerMessage("");
         spinner.show();
         setButtonsVisible(false);
         suggestionIcon.setVisible(false);
@@ -458,7 +448,7 @@ public class SuggestionPanel extends JPanel {
         HttpResponseException suggestionError = suggestionManager.getSuggestionError();
         if (suggestionError != null) {
             highlightController.redraw();
-            return messageSnapshot("Error: " + suggestionError.getMessage(), "");
+            return messageSnapshot(formatSuggestionError(suggestionError.getMessage()), "");
         }
         Suggestion suggestion = suggestionManager.getSuggestion();
         if (suggestion == null) {
@@ -468,7 +458,7 @@ public class SuggestionPanel extends JPanel {
         if(accountStatus == null) {
             return DisplaySnapshot.builder().mode(DisplayMode.EMPTY).build();
         }
-        String message = suggestion.getMessage();
+        String message = formatSuggestionMessage(suggestion);
         boolean collectNeeded = accountStatus.isCollectNeeded(suggestion, grandExchange.isSetupOfferOpen());
         if(collectNeeded && !uncollectedManager.HasUncollected(osrsLoginManager.getAccountHash())) {
             log.warn("tick {} collect is suggested but there is nothing to collect! suggestion: {} {} {}", client.getTickCount(), suggestion.getType(), suggestion.getQuantity(), suggestion.getItemId());
@@ -488,7 +478,7 @@ public class SuggestionPanel extends JPanel {
                 && suggestionPreferencesManager.isReceiveDumpSuggestions()) {
             snapshot = messageSnapshot("Waiting for dumps...", message);
         }  else {
-            snapshot = buildSuggestionSnapshot(suggestion, accountStatus);
+            snapshot = buildSuggestionSnapshot(suggestion, accountStatus, message);
         }
         highlightController.redraw();
         return snapshot;
@@ -520,9 +510,8 @@ public class SuggestionPanel extends JPanel {
             return;
         }
         hideLoading();
-        setServerMessage(snapshot.getServerMessage());
         if (snapshot.getMode() == DisplayMode.MESSAGE) {
-            setMessage(snapshot.getText());
+            setMessage(snapshot.getText(), snapshot.getServerMessage());
             return;
         }
         if (snapshot.getMode() == DisplayMode.EMPTY) {
@@ -530,6 +519,7 @@ public class SuggestionPanel extends JPanel {
             return;
         }
         collectItemsSuggested = false;
+        suggestionText.setCursor(Cursor.getDefaultCursor());
         suggestionTextContainer.setVisible(false);
         clearSuggestionTooltips();
         setButtonsVisible(snapshot.isShowButtons());

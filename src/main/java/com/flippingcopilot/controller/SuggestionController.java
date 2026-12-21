@@ -16,6 +16,7 @@ import net.runelite.client.Notifier;
 import net.runelite.client.audio.AudioPlayer;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.util.Text;
 
 import javax.inject.*;
 import javax.swing.*;
@@ -318,7 +319,7 @@ public class SuggestionController {
 
     private void showChatNotification(String message) {
         String chatMessage = new ChatMessageBuilder()
-                .append(config.chatTextColor(), message)
+                .append(config.chatTextColor(), Text.escapeJagex(message))
                 .build();
         client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", chatMessage, "");
     }

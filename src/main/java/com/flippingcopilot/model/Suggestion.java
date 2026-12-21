@@ -27,6 +27,8 @@ public class Suggestion {
     private String name;
     private int id;
     private String message = "";
+    private Integer messageColor;
+    private boolean messageBold;
     private Double expectedProfit;
     private Double expectedDuration;
     @SerializedName("is_hold")
@@ -345,6 +347,13 @@ public class Suggestion {
                         break;
                     case 19:
                         suggestion.isHold = input.readBool();
+                        break;
+                    case 20:
+                        // The server sends opaque ARGB. Only the RGB channels style the label.
+                        suggestion.messageColor = input.readUInt32() & 0xFFFFFF;
+                        break;
+                    case 21:
+                        suggestion.messageBold = input.readBool();
                         break;
                     default:
                         input.skipField(tag);

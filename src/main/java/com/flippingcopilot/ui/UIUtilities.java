@@ -3,6 +3,7 @@ package com.flippingcopilot.ui;
 import com.flippingcopilot.config.FlippingCopilotConfig;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.*;
+import org.apache.commons.text.StringEscapeUtils;
 
 import javax.swing.*;
 import java.awt.*;
@@ -32,6 +33,23 @@ public class UIUtilities {
             "#,###.#",
             DecimalFormatSymbols.getInstance(Locale.ENGLISH)
     );
+
+    public static String escapeHtml(String text) {
+        return text == null ? "" : StringEscapeUtils.escapeHtml4(text);
+    }
+
+    public static JLabel plainLabel(String text) {
+        JLabel label = new JLabel();
+        label.putClientProperty("html.disable", Boolean.TRUE);
+        label.setText(text);
+        return label;
+    }
+
+    public static DefaultListCellRenderer plainListRenderer() {
+        DefaultListCellRenderer renderer = new DefaultListCellRenderer();
+        renderer.putClientProperty("html.disable", Boolean.TRUE);
+        return renderer;
+    }
 
     public static synchronized String quantityToRSDecimalStack(long quantity, boolean precise)
     {

@@ -203,7 +203,7 @@ public class LoginPanel extends JPanel {
     }
 
     public void showLoginErrorMessage(String message) {
-        errorMessageLabel.setText("<html><p>" + message + "</p></html>");
+        errorMessageLabel.setText("<html><p>" + UIUtilities.escapeHtml(message) + "</p></html>");
         errorMessageLabel.setVisible(true);
     }
 

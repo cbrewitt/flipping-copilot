@@ -5,6 +5,7 @@ import com.flippingcopilot.config.FlippingCopilotConfig;
 import com.flippingcopilot.model.*;
 import com.flippingcopilot.rs.*;
 import com.flippingcopilot.ui.Spinner;
+import com.flippingcopilot.ui.UIUtilities;
 import com.flippingcopilot.ui.components.ItemSearchMultiSelect;
 import com.flippingcopilot.util.ProfitCalculator;
 import lombok.extern.slf4j.Slf4j;
@@ -258,7 +259,7 @@ public class MissedFlipsPanel extends JPanel {
         gbc.gridx = 0; gbc.gridy = 0;
         dialogPanel.add(new JLabel("Item:"), gbc);
         gbc.gridx = 1;
-        dialogPanel.add(new JLabel(flip.getCachedItemName()), gbc);
+        dialogPanel.add(UIUtilities.plainLabel(flip.getCachedItemName()), gbc);
         gbc.gridx = 0; gbc.gridy = 1;
         dialogPanel.add(new JLabel("Quantity:"), gbc);
         gbc.gridx = 1;
@@ -396,8 +397,8 @@ public class MissedFlipsPanel extends JPanel {
 
     private void promptAndSubmitReviveGhost(FlipV2 flip) {
         int result = JOptionPane.showConfirmDialog(this,
-                "Revive this ghost flip into your copilot portfolio?\n"
-                        + "Item: " + flip.getCachedItemName(),
+                new Object[]{"Revive this ghost flip into your copilot portfolio?",
+                        UIUtilities.plainLabel("Item: " + flip.getCachedItemName())},
                 "Confirm Revive",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);

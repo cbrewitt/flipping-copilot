@@ -4,6 +4,9 @@ import com.flippingcopilot.model.*;
 import com.flippingcopilot.rs.*;
 import com.flippingcopilot.util.ProtoUtils;
 import com.google.gson.*;
+import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.WireFormat;
+import okio.Buffer;
 import com.google.gson.stream.*;
 import java.time.Instant;
 import java.io.IOException;
@@ -53,6 +56,34 @@ public class MarketApiTest {
         client.connectionPool().evictAll();
         executor.shutdown();
         assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+    }
+
+    @Test public void bothSuggestionRequestsAdvertiseStructuredMessages() throws Exception {
+        AccountStatus status = new AccountStatus();
+        status.setUncollected(Collections.emptyMap());
+        assertVersion(status.encodeProto(false), 8);
+
+        CountDownLatch closed = new CountDownLatch(1);
+        Call call = api.asyncConsumeDumpAlerts(1L, "Player", Market.OSRS,
+                response -> { response.close(); closed.countDown(); }, error -> fail(error.getMessage()));
+        Buffer body = new Buffer();
+        call.request().body().writeTo(body);
+        assertVersion(body.readByteArray(), 3);
+        assertTrue(closed.await(5, TimeUnit.SECONDS));
+    }
+
+    private static void assertVersion(byte[] bytes, int field) throws IOException {
+        CodedInputStream input = CodedInputStream.newInstance(bytes);
+        while (!input.isAtEnd()) {
+            int tag = input.readTag();
+            if (WireFormat.getTagFieldNumber(tag) == field) {
+                assertEquals(AccountStatus.CLIENT_VERSION, input.readInt32());
+                assertTrue(AccountStatus.CLIENT_VERSION >= 102);
+                return;
+            }
+            input.skipField(tag);
+        }
+        fail("Missing client version");
     }
 
     @Test public void hcUploadUsesOriginalMarketAfterConversionAndSharedCallsStayShared() throws Exception {

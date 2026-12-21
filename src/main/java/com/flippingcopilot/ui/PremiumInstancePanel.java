@@ -83,7 +83,7 @@ public class PremiumInstancePanel extends JPanel {
         gbc.gridy = 0;
         gbc.insets = new Insets(10, 10, 10, 10);
 
-        JLabel errorLabel = new JLabel("<html><center>" + errorMessage + "</center></html>");
+        JLabel errorLabel = new JLabel("<html><center>" + escapeHtml(errorMessage) + "</center></html>");
         errorLabel.setForeground(Color.RED);
         errorLabel.setHorizontalAlignment(SwingConstants.CENTER);
         errorPanel.add(errorLabel, gbc);
@@ -129,6 +129,7 @@ public class PremiumInstancePanel extends JPanel {
             instancePanel.add(instanceLabel);
 
             JComboBox<String> dropdown = new JComboBox<>();
+            dropdown.setRenderer(plainListRenderer());
             dropdown.setPreferredSize(new Dimension(200, 25));
 
             String currentAssignment = null;

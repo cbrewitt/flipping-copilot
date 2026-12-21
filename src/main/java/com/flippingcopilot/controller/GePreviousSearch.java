@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.widgets.*;
+import net.runelite.client.util.Text;
 
 import javax.inject.*;
 
@@ -42,11 +43,12 @@ public class GePreviousSearch {
         }
 
         if (suggestion.getType() == SuggestionType.BUY) {
+            String itemName = Text.escapeJagex(String.valueOf(suggestion.getName()));
             if ((grandExchange.isPreviousSearchSet() || copilotPreviousSearchItemExists()) && grandExchange.showLastSearchEnabled()) {
-                setPreviousSearch(suggestion.getItemId(), suggestion.getName());
+                setPreviousSearch(suggestion.getItemId(), itemName);
             } else {
-                createPreviousSearchWidget(suggestion.getItemId(), suggestion.getName());
-                createPreviousSearchItemNameWidget(suggestion.getName());
+                createPreviousSearchWidget(suggestion.getItemId(), itemName);
+                createPreviousSearchItemNameWidget(itemName);
                 createPreviousSearchItemWidget(suggestion.getItemId());
                 createPreviousSearchTextWidget();
             }

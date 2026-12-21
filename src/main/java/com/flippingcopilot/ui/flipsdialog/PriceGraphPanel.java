@@ -196,7 +196,7 @@ public class PriceGraphPanel extends JPanel {
 
     private void showErrorCard(String errorMessage) {
         showSuggestionButton.setVisible(false);
-        errorLabel.setText("<html><center>" + errorMessage + "</center></html>");
+        errorLabel.setText("<html><center>" + UIUtilities.escapeHtml(errorMessage) + "</center></html>");
         contentCardLayout.show(contentPanel, Cards.ERROR_CARD.name());
     }
 

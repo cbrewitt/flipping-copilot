@@ -4,6 +4,7 @@ import com.flippingcopilot.config.FlippingCopilotConfig;
 import com.flippingcopilot.controller.ApiRequestHandler;
 import com.flippingcopilot.model.*;
 import com.flippingcopilot.rs.CopilotLoginRS;
+import com.flippingcopilot.ui.UIUtilities;
 import com.flippingcopilot.ui.components.IntervalDropdown;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
@@ -91,7 +92,7 @@ public class AccountsAggregatePanel extends JPanel {
         JMenuItem deleteItem = new JMenuItem("Delete account");
         deleteItem.addActionListener(evt -> {
             int result = JOptionPane.showConfirmDialog(this,
-                    "Are you sure you want to delete " + account.getAccountName() + "?",
+                    UIUtilities.plainLabel("Are you sure you want to delete " + account.getAccountName() + "?"),
                     "Confirm Delete",
                     JOptionPane.YES_NO_OPTION);
             if (result == JOptionPane.YES_OPTION) {

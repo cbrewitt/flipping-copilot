@@ -65,6 +65,7 @@ public class PaginatedTablePanel<T> extends JPanel {
 
         // Create table
         table = new JTable(tableModel);
+        table.setDefaultRenderer(Object.class, alignedRenderer(JLabel.LEADING));
         table.setBackground(ColorScheme.DARK_GRAY_COLOR);
         table.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         table.setSelectionBackground(ColorScheme.BRAND_ORANGE);
@@ -115,6 +116,9 @@ public class PaginatedTablePanel<T> extends JPanel {
     }
 
     public void setRenderer(TableCellRenderer renderer, int... columns) {
+        if (renderer instanceof JComponent) {
+            ((JComponent) renderer).putClientProperty("html.disable", Boolean.TRUE);
+        }
         for (int column : columns) {
             table.getColumnModel().getColumn(column).setCellRenderer(renderer);
         }
@@ -305,6 +309,7 @@ public class PaginatedTablePanel<T> extends JPanel {
 
     private static DefaultTableCellRenderer alignedRenderer(int alignment) {
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
+        renderer.putClientProperty("html.disable", Boolean.TRUE);
         renderer.setHorizontalAlignment(alignment);
         return renderer;
     }

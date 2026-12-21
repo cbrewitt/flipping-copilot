@@ -1,4 +1,5 @@
 package com.flippingcopilot.ui.components;
+import com.flippingcopilot.ui.UIUtilities;
 import com.google.common.base.MoreObjects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,6 +24,7 @@ public class AccountDropdown extends JComboBox<String> {
     public AccountDropdown(Supplier<Map<String, Integer>> accountsGetter, Consumer<Integer> onSelectedAccountChanged, String initialValue) {
 
         super();
+        setRenderer(UIUtilities.plainListRenderer());
         this.accountsGetter = accountsGetter;
         DefaultComboBoxModel<String> model = (DefaultComboBoxModel<String>) getModel();
         if(ALL_ACCOUNTS_DROPDOWN_OPTION.equals(initialValue)) {
