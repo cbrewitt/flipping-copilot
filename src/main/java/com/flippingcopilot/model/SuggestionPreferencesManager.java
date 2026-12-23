@@ -4,6 +4,7 @@ import com.flippingcopilot.controller.Persistance;
 import com.flippingcopilot.rs.AccountSuggestionPreferencesRS;
 import com.flippingcopilot.rs.ReactiveStateUtil;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.name.Named;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -229,7 +230,7 @@ public class SuggestionPreferencesManager {
         try {
             ProfileSuggestionPreferences preferences;
             if (profile.exists()) {
-                preferences = gson.fromJson(Persistance.readString(profile), ProfileSuggestionPreferences.class);
+                preferences = readProfile(profile);
             } else if (profile.equals(defaultProfilePath)) {
                 preferences = new ProfileSuggestionPreferences();
             } else {
@@ -251,18 +252,31 @@ public class SuggestionPreferencesManager {
         }
     }
 
+    private ProfileSuggestionPreferences readProfile(Filepath profile) throws IOException {
+        try {
+            ProfileSuggestionPreferences prefs = gson.fromJson(Persistance.readString(profile), ProfileSuggestionPreferences.class);
+            if (prefs != null && prefs.blockedItemIds != null && !prefs.blockedItemIds.contains(null)) {
+                return prefs;
+            }
+        } catch (JsonParseException e) {
+            log.debug("Invalid profile {}, using an empty blocklist", profile, e);
+        }
+        return new ProfileSuggestionPreferences();
+    }
+
     private synchronized void loadCurrentProfile() {
         String name = osrsAccountPreferences.get().getSelectedProfile();
         selectedProfile = availableProfiles.stream().filter(p -> toDisplayName(p).equals(name))
                 .findFirst().orElse(defaultProfilePath);
         try {
             if (selectedProfile.exists()) {
-                cachedPreferences = gson.fromJson(Persistance.readString(selectedProfile), ProfileSuggestionPreferences.class);
+                cachedPreferences = readProfile(selectedProfile);
             } else {
                 cachedPreferences = new ProfileSuggestionPreferences();
             }
         } catch (IOException e) {
             log.error("reading profile {}", selectedProfile, e);
+            cachedPreferences = new ProfileSuggestionPreferences();
         }
     }
 

@@ -8,6 +8,7 @@ import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
 import java.lang.reflect.Constructor;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.*;
@@ -39,6 +40,28 @@ public class SuggestionPreferencesManagerTest {
     private void logIn(long hash) throws Exception {
         login.set(OsrsLoginState.builder().loggedIn(true).accountHash(hash).build());
         accounts.pendingWrites().get(5, TimeUnit.SECONDS);
+    }
+
+    @Test public void corruptProfileStartsEmptyAndCanSaveNewItems() throws Exception {
+        Files.write(folder.getRoot().toPath().resolve("Default profile.profile.json"), new byte[256]);
+        startClient();
+        assertTrue(profiles.blockedItems().isEmpty());
+
+        profiles.blockItem(4151);
+        executor.submit(() -> {}).get(5, TimeUnit.SECONDS);
+        startClient();
+        assertEquals(List.of(4151), profiles.blockedItems());
+    }
+
+    @Test public void emptyOrMalformedProfileAlwaysHasUsableBlocklist() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("Default profile.profile.json");
+        for (String contents : List.of("", "null", "{", "\"bad profile\"", "{\"blockedItemIds\":null}",
+                "{\"blockedItemIds\":[null]}")) {
+            Files.writeString(file, contents);
+            startClient();
+            assertTrue(profiles.blockedItems().isEmpty());
+            assertEquals(contents, Files.readString(file));
+        }
     }
 
     @Test public void restoresCustomTimeframesAcrossPresetsAndAccountChanges() throws Exception {
